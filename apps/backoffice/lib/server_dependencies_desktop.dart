@@ -39,6 +39,7 @@ BackofficeDependencies serverDependencies({required Uri baseUri}) {
     reservations: schedule,
     slots: HttpSlotRepository(api),
     sessions: LocalFirstSessions(remote: HttpSessionRepository(api), database: database),
+    queuesChanges: true,
   );
 }
 

@@ -13,6 +13,7 @@ final class BackofficeDependencies {
     required SlotRepository slots,
     required SessionRepository sessions,
     this.fakeSchedule,
+    this.queuesChanges = false,
   }) : watchDailySchedule = WatchDailySchedule(feed: schedules),
        refreshDailySchedule = RefreshDailySchedule(feed: schedules),
        acknowledgeRejection = AcknowledgeRejection(feed: schedules),
@@ -75,4 +76,6 @@ final class BackofficeDependencies {
   final LogOut logOut;
   final Stream<void> sessionExpirations;
   final FakeSchedule? fakeSchedule;
+
+  final bool queuesChanges;
 }

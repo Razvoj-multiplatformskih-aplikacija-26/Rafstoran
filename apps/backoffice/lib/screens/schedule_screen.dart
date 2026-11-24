@@ -279,6 +279,14 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
 
   void _showNotice(BuildContext context, ScheduleNotice notice) {
     final message = switch (notice) {
+      ScheduleActionSucceeded(:final reservation) when context.read<BackofficeDependencies>().queuesChanges =>
+        switch (reservation.status) {
+          Confirmed() => 'Potvrda je sačuvana na ovom računaru i šalje se na server.',
+          Arrived() => 'Dolazak je sačuvan na ovom računaru i šalje se na server.',
+          Cancelled() => 'Otkazivanje je sačuvano na ovom računaru i šalje se na server.',
+          NoShow() => 'Izmena „Gost nije došao“ je sačuvana na ovom računaru i šalje se na server.',
+          Pending() || UnknownStatus() => 'Izmena je sačuvana na ovom računaru i šalje se na server.',
+        },
       ScheduleActionSucceeded(:final reservation) => switch (reservation.status) {
         Confirmed() => 'Rezervacija je potvrđena.',
         Arrived() => 'Dolazak je zabeležen.',
