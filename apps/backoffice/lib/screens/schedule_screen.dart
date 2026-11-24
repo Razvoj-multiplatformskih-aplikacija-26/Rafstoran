@@ -13,6 +13,7 @@ import '../dependencies.dart';
 import '../shortcuts.dart';
 import '../widgets/command_palette.dart';
 import '../widgets/new_reservation_dialog.dart';
+import '../widgets/rejected_changes.dart';
 import '../widgets/reservation_detail_panel.dart';
 import '../widgets/schedule_grid.dart';
 import '../widgets/schedule_list.dart';
@@ -183,15 +184,23 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
       DailyScheduleLoading() => null,
     };
     final offline = lastFailure is RepositoryException && lastFailure.failure == RepositoryFailure.unreachable;
-    if (offline) {
+    final waiting = switch (_bloc.state) {
+      DailyScheduleLoaded(:final pending) => pending.length,
+      _ => 0,
+    };
+    if (offline || waiting > 0) {
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (dialog) => AlertDialog(
-          title: const Text('Odjaviti se bez veze sa serverom?'),
+          title: Text(offline ? 'Odjaviti se bez veze sa serverom?' : 'Odjaviti se pre slanja izmena?'),
           content: Text(
             [
-              'Prijava traži vezu sa serverom. Dok se veza ne vrati, na ovom računaru niko ne može da se prijavi.',
+              if (offline)
+                'Prijava traži vezu sa serverom. Dok se veza ne vrati, na ovom računaru niko ne može da se prijavi.',
               if (!kIsWeb) 'Odjava briše raspored sačuvan na ovom računaru.',
+              if (waiting > 0)
+                'Neposlate izmene: $waiting. Ostaju na ovom računaru i šalju se kada se ponovo prijavi '
+                    '${_staff.name}; ne šalju se u ime drugog korisnika.',
             ].join(' '),
           ),
           actions: [
@@ -507,6 +516,14 @@ class _LoadedBody extends StatelessWidget {
   final void Function([Reservation? reservation]) onNoShow;
   final Future<void> Function([Reservation? reservation]) onCancel;
 
+  Widget? rejected(BuildContext context) => state.rejections.isEmpty
+      ? null
+      : RejectedChanges(
+          rejections: state.rejections,
+          schedule: state.schedule,
+          onRead: (change) => context.read<DailyScheduleBloc>().add(ScheduleRejectionAcknowledged(change.key)),
+        );
+
   Future<void> _showDetailSheet(BuildContext context, Reservation selected) {
     final schedule = state.schedule;
     final actions = state.actionsFor(selected);
@@ -534,6 +551,7 @@ class _LoadedBody extends StatelessWidget {
             onNoShow: actions.contains(ScheduleAction.recordNoShow) ? () => close(onNoShow) : null,
             onCancel: actions.contains(ScheduleAction.cancel) ? () => close(onCancel) : null,
             cancelNote: cancelNote(selected),
+            waiting: state.pending.contains(selected.id),
             onClose: () => Navigator.pop(sheetContext),
           ),
         );
@@ -551,20 +569,29 @@ class _LoadedBody extends StatelessWidget {
       builder: (context, constraints) {
         final wide = constraints.maxWidth >= Breakpoints.medium;
         if (!wide) {
-          return ScheduleList(
-            schedule: schedule,
-            selectedId: state.selectedId,
-            openAt: state.cursorTime,
-            onSelect: (reservation) {
-              onSelect(reservation);
-              _showDetailSheet(context, reservation);
-            },
-            onContextMenu: onContextMenu,
+          return Column(
+            children: [
+              ?rejected(context),
+              Expanded(
+                child: ScheduleList(
+                  schedule: schedule,
+                  selectedId: state.selectedId,
+                  openAt: state.cursorTime,
+                  onSelect: (reservation) {
+                    onSelect(reservation);
+                    _showDetailSheet(context, reservation);
+                  },
+                  onContextMenu: onContextMenu,
+                  pending: state.pending,
+                ),
+              ),
+            ],
           );
         }
         return Column(
           children: [
             if (state.isBusy) const LinearProgressIndicator(minHeight: 3) else const SizedBox(height: 3),
+            ?rejected(context),
             if (state.isEmpty)
               Container(
                 width: double.infinity,
@@ -589,6 +616,7 @@ class _LoadedBody extends StatelessWidget {
                       onActivate: onActivate,
                       onSelect: onSelect,
                       onContextMenu: onContextMenu,
+                      pending: state.pending,
                     ),
                   ),
                   if (selected != null) ...[
@@ -606,6 +634,7 @@ class _LoadedBody extends StatelessWidget {
                         onNoShow: actions.contains(ScheduleAction.recordNoShow) ? () => onNoShow(selected) : null,
                         onCancel: actions.contains(ScheduleAction.cancel) ? () => onCancel(selected) : null,
                         cancelNote: cancelNote(selected),
+                        waiting: state.pending.contains(selected.id),
                         onClose: () => onSelect(null),
                       ),
                     ),

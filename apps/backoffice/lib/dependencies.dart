@@ -15,6 +15,7 @@ final class BackofficeDependencies {
     this.fakeSchedule,
   }) : watchDailySchedule = WatchDailySchedule(feed: schedules),
        refreshDailySchedule = RefreshDailySchedule(feed: schedules),
+       acknowledgeRejection = AcknowledgeRejection(feed: schedules),
        getAvailableSlots = GetAvailableSlots(slots: slots, clock: clock),
        createReservation = CreateReservation(reservations: reservations, slots: slots, clock: clock),
        confirmReservation = ConfirmReservation(reservations: reservations, clock: clock),
@@ -62,6 +63,7 @@ final class BackofficeDependencies {
   final Clock clock;
   final WatchDailySchedule watchDailySchedule;
   final RefreshDailySchedule refreshDailySchedule;
+  final AcknowledgeRejection acknowledgeRejection;
   final GetAvailableSlots getAvailableSlots;
   final CreateReservation createReservation;
   final ConfirmReservation confirmReservation;

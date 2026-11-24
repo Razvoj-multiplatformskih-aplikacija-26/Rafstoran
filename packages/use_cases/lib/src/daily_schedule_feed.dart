@@ -15,3 +15,11 @@ final class RefreshDailySchedule {
 
   Future<void> call(DateTime localDay) => feed.refresh(localDay);
 }
+
+final class AcknowledgeRejection {
+  const AcknowledgeRejection({required this.feed});
+
+  final ScheduleFeed feed;
+
+  Future<void> call(String changeKey) => feed.acknowledge(changeKey);
+}

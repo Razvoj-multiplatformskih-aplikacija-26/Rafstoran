@@ -21,6 +21,7 @@ class ScheduleGrid extends StatefulWidget {
     required this.onActivate,
     required this.onSelect,
     required this.onContextMenu,
+    this.pending = const {},
   });
 
   final DailySchedule schedule;
@@ -32,6 +33,7 @@ class ScheduleGrid extends StatefulWidget {
   final VoidCallback onActivate;
   final ValueChanged<Reservation?> onSelect;
   final void Function(Reservation reservation, Offset globalPosition) onContextMenu;
+  final Set<ReservationId> pending;
 
   @override
   State<ScheduleGrid> createState() => _ScheduleGridState();
@@ -246,6 +248,7 @@ class _ScheduleGridState extends State<ScheduleGrid> {
         guestName: widget.schedule.guestNameOf(reservation),
         selected: reservation.id == widget.selectedId,
         focused: cursorInside,
+        waiting: widget.pending.contains(reservation.id),
         onTap: () {
           _moveCursorTo(rowIndex, firstColumn - 1);
           widget.onSelect(reservation);

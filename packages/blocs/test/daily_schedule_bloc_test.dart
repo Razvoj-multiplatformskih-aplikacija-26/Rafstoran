@@ -53,6 +53,7 @@ void main() {
     return DailyScheduleBloc(
       watchDailySchedule: WatchDailySchedule(feed: feed),
       refreshDailySchedule: RefreshDailySchedule(feed: feed),
+      acknowledgeRejection: AcknowledgeRejection(feed: feed),
       confirmReservation: ConfirmReservation(reservations: restaurant, clock: clock),
       recordArrival: RecordArrival(reservations: restaurant, clock: clock),
       recordNoShow: RecordNoShow(reservations: restaurant, clock: clock),

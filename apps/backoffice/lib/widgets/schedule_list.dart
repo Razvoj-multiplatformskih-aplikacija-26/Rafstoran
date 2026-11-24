@@ -11,6 +11,7 @@ class ScheduleList extends StatefulWidget {
     required this.onSelect,
     required this.onContextMenu,
     this.openAt,
+    this.pending = const {},
   });
 
   final DailySchedule schedule;
@@ -18,6 +19,7 @@ class ScheduleList extends StatefulWidget {
   final ValueChanged<Reservation> onSelect;
   final void Function(Reservation reservation, Offset globalPosition) onContextMenu;
   final DateTime? openAt;
+  final Set<ReservationId> pending;
 
   @override
   State<ScheduleList> createState() => _ScheduleListState();
@@ -72,6 +74,7 @@ class _ScheduleListState extends State<ScheduleList> {
                 guestName: schedule.guestNameOf(reservation),
                 table: schedule.tables.where((t) => t.id == reservation.tableId).firstOrNull,
                 selected: reservation.id == widget.selectedId,
+                waiting: widget.pending.contains(reservation.id),
                 onTap: () => widget.onSelect(reservation),
                 onContextMenu: (position) => widget.onContextMenu(reservation, position),
               ),
@@ -90,6 +93,7 @@ class _ReservationTile extends StatelessWidget {
     required this.guestName,
     required this.table,
     required this.selected,
+    required this.waiting,
     required this.onTap,
     required this.onContextMenu,
   });
@@ -98,6 +102,7 @@ class _ReservationTile extends StatelessWidget {
   final String? guestName;
   final DiningTable? table;
   final bool selected;
+  final bool waiting;
   final VoidCallback onTap;
   final void Function(Offset globalPosition) onContextMenu;
 
@@ -110,7 +115,9 @@ class _ReservationTile extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      label: '$guestName, ${peopleLabel(reservation.partySize.value)}, sto $tableLabel, ${reservation.status.label}',
+      label:
+          '$guestName, ${peopleLabel(reservation.partySize.value)}, sto $tableLabel, ${reservation.status.label}'
+          '${waiting ? ', čeka slanje' : ''}',
       excludeSemantics: true,
       onTap: onTap,
       child: GestureDetector(
@@ -131,7 +138,7 @@ class _ReservationTile extends StatelessWidget {
               child: Text(tableLabel, style: theme.textTheme.titleMedium),
             ),
             title: Text(guestName, style: theme.textTheme.titleMedium),
-            subtitle: Text(peopleLabel(reservation.partySize.value)),
+            subtitle: Text([peopleLabel(reservation.partySize.value), if (waiting) 'čeka slanje'].join(' · ')),
             trailing: StatusBadge(status: reservation.status),
           ),
         ),

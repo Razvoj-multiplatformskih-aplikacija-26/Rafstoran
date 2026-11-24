@@ -25,7 +25,7 @@ final class LocalFirstSessions implements SessionRepository {
     try {
       final user = await remote.current();
       if (user == null) {
-        await database.clear();
+        await database.clearCache();
         return null;
       }
       await _remember(user);
@@ -41,16 +41,16 @@ final class LocalFirstSessions implements SessionRepository {
     try {
       await remote.logOut();
     } finally {
-      await database.clear();
+      await database.clearCache();
     }
   }
 
   @override
-  Stream<void> get expirations => remote.expirations.asyncMap((_) => database.clear());
+  Stream<void> get expirations => remote.expirations.asyncMap((_) => database.clearCache());
 
   Future<void> _remember(User user) async {
     final remembered = await _remembered();
-    if (remembered != null && remembered.id != user.id) await database.clear();
+    if (remembered != null && remembered.id != user.id) await database.clearCache();
     await database
         .into(database.signedInUsers)
         .insertOnConflictUpdate(

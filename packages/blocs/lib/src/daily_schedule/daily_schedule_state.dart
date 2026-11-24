@@ -43,6 +43,8 @@ final class DailyScheduleLoaded extends DailyScheduleState {
     this.inFlightId,
     this.refreshedAt,
     this.refreshFailure,
+    this.pending = const {},
+    this.rejections = const [],
   });
 
   final DailySchedule schedule;
@@ -53,6 +55,8 @@ final class DailyScheduleLoaded extends DailyScheduleState {
   final ReservationId? inFlightId;
   final DateTime? refreshedAt;
   final Object? refreshFailure;
+  final Set<ReservationId> pending;
+  final List<RejectedChange> rejections;
 
   @override
   List<Object?> get props => [
@@ -65,6 +69,8 @@ final class DailyScheduleLoaded extends DailyScheduleState {
     inFlightId,
     refreshedAt,
     refreshFailure,
+    pending,
+    rejections,
   ];
 
   Set<ScheduleAction> actionsFor(Reservation reservation) => actions[reservation.id] ?? const {};
@@ -79,6 +85,8 @@ final class DailyScheduleLoaded extends DailyScheduleState {
     if (inFlightId case final id?) ', in flight ${id.value}',
     if (notice case final notice?) ', ${notice.runtimeType}',
     if (refreshFailure != null) ', not refreshed',
+    if (pending.isNotEmpty) ', ${pending.length} pending',
+    if (rejections.isNotEmpty) ', ${rejections.length} rejected',
     ')',
   ].join();
 
@@ -111,6 +119,8 @@ final class DailyScheduleLoaded extends DailyScheduleState {
     DateTime? refreshedAt,
     Object? refreshFailure,
     bool clearRefreshFailure = false,
+    Set<ReservationId>? pending,
+    List<RejectedChange>? rejections,
   }) {
     return DailyScheduleLoaded(
       day: day,
@@ -122,6 +132,8 @@ final class DailyScheduleLoaded extends DailyScheduleState {
       inFlightId: clearInFlight ? null : (inFlightId ?? this.inFlightId),
       refreshedAt: refreshedAt ?? this.refreshedAt,
       refreshFailure: clearRefreshFailure ? null : (refreshFailure ?? this.refreshFailure),
+      pending: pending ?? this.pending,
+      rejections: rejections ?? this.rejections,
     );
   }
 }

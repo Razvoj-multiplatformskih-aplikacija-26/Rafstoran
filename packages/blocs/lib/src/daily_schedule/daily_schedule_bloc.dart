@@ -13,6 +13,7 @@ final class DailyScheduleBloc extends Bloc<DailyScheduleEvent, DailyScheduleStat
   DailyScheduleBloc({
     required this.watchDailySchedule,
     required this.refreshDailySchedule,
+    required this.acknowledgeRejection,
     required this.confirmReservation,
     required this.recordArrival,
     required this.recordNoShow,
@@ -24,6 +25,7 @@ final class DailyScheduleBloc extends Bloc<DailyScheduleEvent, DailyScheduleStat
     on<DailyScheduleRequested>(_onRequested);
     on<_DailyScheduleArrived>(_onArrived);
     on<DailyScheduleRefreshed>((event, emit) => _refresh(emit, state.day));
+    on<ScheduleRejectionAcknowledged>((event, emit) => acknowledgeRejection(event.changeKey));
     on<ScheduleReservationSelected>((event, emit) => _select(emit, event.id));
     on<ScheduleConfirmationRequested>(
       (event, emit) => _act(emit, event.id, () => confirmReservation(id: event.id, by: staff)),
@@ -57,6 +59,7 @@ final class DailyScheduleBloc extends Bloc<DailyScheduleEvent, DailyScheduleStat
 
   final WatchDailySchedule watchDailySchedule;
   final RefreshDailySchedule refreshDailySchedule;
+  final AcknowledgeRejection acknowledgeRejection;
   final ConfirmReservation confirmReservation;
   final RecordArrival recordArrival;
   final RecordNoShow recordNoShow;
@@ -89,6 +92,8 @@ final class DailyScheduleBloc extends Bloc<DailyScheduleEvent, DailyScheduleStat
         schedule: schedule,
         actions: _actionsFor(schedule),
         refreshedAt: snapshot.refreshedAt,
+        pending: snapshot.pending,
+        rejections: snapshot.rejections,
       ),
       _ => DailyScheduleLoaded(
         day: current.day,
@@ -97,6 +102,8 @@ final class DailyScheduleBloc extends Bloc<DailyScheduleEvent, DailyScheduleStat
         cursor: (row: 0, column: _currentHalfHour(schedule)),
         refreshedAt: snapshot.refreshedAt,
         refreshFailure: current is DailyScheduleFailure ? current.cause : null,
+        pending: snapshot.pending,
+        rejections: snapshot.rejections,
       ),
     };
     emit(next.copyWith(cursor: next.clamp(next.cursor)));

@@ -56,12 +56,20 @@ final class ApiClient {
 
   Future<ApiAnswer> get(String path, {Map<String, String>? query}) => _send('GET', path, query: query);
 
-  Future<ApiAnswer> post(String path, {Map<String, Object?>? body}) => _send('POST', path, body: body);
+  Future<ApiAnswer> post(String path, {Map<String, Object?>? body, Map<String, String> headers = const {}}) =>
+      _send('POST', path, body: body, headers: headers);
 
   Future<ApiAnswer> delete(String path) => _send('DELETE', path);
 
-  Future<ApiAnswer> _send(String method, String path, {Map<String, String>? query, Map<String, Object?>? body}) async {
+  Future<ApiAnswer> _send(
+    String method,
+    String path, {
+    Map<String, String>? query,
+    Map<String, Object?>? body,
+    Map<String, String> headers = const {},
+  }) async {
     final request = http.Request(method, baseUri.replace(path: path, queryParameters: query))
+      ..headers.addAll(headers)
       ..headers['Accept'] = 'application/json'
       ..headers[ApiHeaders.appVersion] = appVersion;
     if (!keepsSessionInCookie) {
@@ -92,6 +100,9 @@ final class ApiClient {
       if (problem.code case ErrorCodes.sessionExpired || ErrorCodes.signInRequired) {
         _expirations.add(null);
         throw const RepositoryException('Session expired', failure: RepositoryFailure.sessionExpired);
+      }
+      if (problem.code == ErrorCodes.idempotencyKeyInUse) {
+        throw const RepositoryException('The same change is still running', failure: RepositoryFailure.unavailable);
       }
       return switch (problem.toDomainError()) {
         final error? => ApiRejected(error),

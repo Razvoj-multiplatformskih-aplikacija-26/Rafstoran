@@ -5,7 +5,7 @@ import 'package:use_cases/use_cases.dart';
 
 import 'api_client.dart';
 
-final class HttpReservationRepository implements ReservationRepository {
+final class HttpReservationRepository implements ReservationRepository, StatusChangeSender {
   const HttpReservationRepository(this._api);
 
   final ApiClient _api;
@@ -35,22 +35,41 @@ final class HttpReservationRepository implements ReservationRepository {
   }
 
   @override
-  Future<Result<Reservation>> save(Reservation reservation, {required ReservationStatus from}) async {
-    final id = reservation.id.value;
-    final answer = await switch (reservation.status) {
-      Confirmed() => _api.post(ApiPaths.confirmation(id)),
-      Cancelled(:final reason) => _api.post(ApiPaths.cancellation(id), body: CancellationDto(reason: reason).toJson()),
-      Arrived() => _api.post(ApiPaths.arrival(id)),
-      NoShow() => _api.post(ApiPaths.noShow(id)),
-      Pending() => throw ArgumentError.value(reservation, 'reservation', 'A pending reservation is created, not saved'),
-      UnknownStatus() => throw ArgumentError.value(
-        reservation,
-        'reservation',
-        'A client cannot set a status it does not know',
+  Future<Result<Reservation>> save(Reservation reservation, {required ReservationStatus from}) =>
+      _change(reservation.id, reservation.status);
+
+  @override
+  Future<Result<Reservation>> send(ReservationId id, ReservationStatus status, {required String idempotencyKey}) =>
+      _change(id, status, recorded: true, headers: {ApiHeaders.idempotencyKey: idempotencyKey});
+
+  Future<Result<Reservation>> _change(
+    ReservationId reservation,
+    ReservationStatus status, {
+    bool recorded = false,
+    Map<String, String> headers = const {},
+  }) async {
+    final id = reservation.value;
+    final change = recorded ? StatusChangeDto(recordedAt: _recordedAt(status)).toJson() : null;
+    final answer = await switch (status) {
+      Confirmed() => _api.post(ApiPaths.confirmation(id), body: change, headers: headers),
+      Cancelled(:final reason, :final at) => _api.post(
+        ApiPaths.cancellation(id),
+        body: CancellationDto(reason: reason, recordedAt: recorded ? at : null).toJson(),
+        headers: headers,
       ),
+      Arrived() => _api.post(ApiPaths.arrival(id), body: change, headers: headers),
+      NoShow() => _api.post(ApiPaths.noShow(id), body: change, headers: headers),
+      Pending() => throw ArgumentError.value(status, 'status', 'A pending reservation is created, not saved'),
+      UnknownStatus() => throw ArgumentError.value(status, 'status', 'A client cannot set a status it does not know'),
     };
     return resultOf(answer, _reservation);
   }
+
+  static DateTime? _recordedAt(ReservationStatus status) => switch (status) {
+    Confirmed(:final at) || Cancelled(:final at) || NoShow(:final at) => at,
+    Arrived(:final arrivedAt) => arrivedAt,
+    Pending() || UnknownStatus() => null,
+  };
 
   Reservation _reservation(Object? json) => ReservationDto.fromJson(object(json)).toDomain();
 }

@@ -95,6 +95,7 @@ class _SignedInAppState extends State<_SignedInApp> {
         create: (_) => DailyScheduleBloc(
           watchDailySchedule: dependencies.watchDailySchedule,
           refreshDailySchedule: dependencies.refreshDailySchedule,
+          acknowledgeRejection: dependencies.acknowledgeRejection,
           confirmReservation: dependencies.confirmReservation,
           recordArrival: dependencies.recordArrival,
           recordNoShow: dependencies.recordNoShow,

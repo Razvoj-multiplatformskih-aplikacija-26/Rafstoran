@@ -28,5 +28,8 @@ final class OnlineScheduleFeed implements ScheduleFeed {
     _changes.add((day, snapshot));
   }
 
+  @override
+  Future<void> acknowledge(String changeKey) async {}
+
   static (int, int, int) _key(DateTime day) => (day.year, day.month, day.day);
 }

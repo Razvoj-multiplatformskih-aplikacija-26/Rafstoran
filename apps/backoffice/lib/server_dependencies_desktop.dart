@@ -22,9 +22,11 @@ BackofficeDependencies serverDependencies({required Uri baseUri}) {
       native: const DriftNativeOptions(databaseDirectory: getApplicationSupportDirectory),
     ),
   );
+  final reservations = HttpReservationRepository(api);
   final schedule = LocalFirstSchedule(
     schedules: HttpScheduleRepository(api),
-    reservations: HttpReservationRepository(api),
+    reservations: reservations,
+    sender: reservations,
     database: database,
     clock: clock,
   );

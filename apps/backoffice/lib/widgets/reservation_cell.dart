@@ -11,6 +11,7 @@ class ReservationCell extends StatelessWidget {
     required this.focused,
     required this.onTap,
     required this.onContextMenu,
+    this.waiting = false,
   });
 
   final Reservation reservation;
@@ -19,6 +20,8 @@ class ReservationCell extends StatelessWidget {
   final bool focused;
   final VoidCallback onTap;
   final void Function(Offset globalPosition) onContextMenu;
+
+  final bool waiting;
 
   @override
   Widget build(BuildContext context) {
@@ -41,7 +44,8 @@ class ReservationCell extends StatelessWidget {
       button: true,
       selected: selected,
       label:
-          '${formatTime(reservation.slot.start)}, $guestName, ${peopleLabel(reservation.partySize.value)}, ${reservation.status.label}',
+          '${formatTime(reservation.slot.start)}, $guestName, ${peopleLabel(reservation.partySize.value)}, '
+          '${reservation.status.label}${waiting ? ', čeka slanje' : ''}',
       excludeSemantics: true,
       onTap: onTap,
       child: Padding(
@@ -68,11 +72,21 @@ class ReservationCell extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Text(
-                      '${formatTime(reservation.slot.start)} · ${peopleLabel(reservation.partySize.value)}',
-                      style: theme.textTheme.labelLarge?.copyWith(color: foreground),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                    Row(
+                      children: [
+                        if (waiting) ...[
+                          Icon(Icons.schedule_send_outlined, size: 14, color: foreground),
+                          const SizedBox(width: 4),
+                        ],
+                        Expanded(
+                          child: Text(
+                            '${formatTime(reservation.slot.start)} · ${peopleLabel(reservation.partySize.value)}',
+                            style: theme.textTheme.labelLarge?.copyWith(color: foreground),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
                     ),
                     Text(
                       guestName,

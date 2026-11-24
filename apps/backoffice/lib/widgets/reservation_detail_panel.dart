@@ -16,6 +16,7 @@ class ReservationDetailPanel extends StatelessWidget {
     this.cancelNote,
     required this.onClose,
     this.busy = false,
+    this.waiting = false,
   });
 
   final Reservation reservation;
@@ -29,6 +30,8 @@ class ReservationDetailPanel extends StatelessWidget {
   final VoidCallback? onCancel;
   final String? cancelNote;
   final VoidCallback onClose;
+
+  final bool waiting;
 
   @override
   Widget build(BuildContext context) {
@@ -82,6 +85,13 @@ class ReservationDetailPanel extends StatelessWidget {
                     StatusBadge(status: status),
                     const SizedBox(height: 8),
                     Text(statusDetail, style: muted),
+                    if (waiting) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        'Izmena je sačuvana na ovom računaru i čeka slanje na server.',
+                        style: muted?.copyWith(fontWeight: FontWeight.w600),
+                      ),
+                    ],
                     const SizedBox(height: 20),
                     _Field(label: 'Gost', value: guestName ?? 'Nepoznat gost'),
                     if (reservation.guest case ContactGuest(:final phone)) _Field(label: 'Telefon', value: phone.value),

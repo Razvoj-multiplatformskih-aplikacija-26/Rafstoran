@@ -28,16 +28,33 @@ class SignedInUsers extends Table {
   Set<Column<Object>> get primaryKey => {id};
 }
 
-@DriftDatabase(tables: [StoredDays, StoredReservations, SignedInUsers])
+class Outbox extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get idempotencyKey => text().unique()();
+  TextColumn get staffId => text()();
+  TextColumn get reservationId => text()();
+  TextColumn get day => text()();
+  TextColumn get change => text()();
+  TextColumn get problem => text().nullable()();
+}
+
+@DriftDatabase(tables: [StoredDays, StoredReservations, SignedInUsers, Outbox])
 class LocalDatabase extends _$LocalDatabase {
   LocalDatabase(super.executor);
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
-  Future<void> clear() => transaction(() async {
-    for (final table in allTables) {
-      await delete(table).go();
-    }
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+    onUpgrade: (migrator, from, to) async {
+      if (from < 2) await migrator.createTable(outbox);
+    },
+  );
+
+  Future<void> clearCache() => transaction(() async {
+    await delete(storedDays).go();
+    await delete(storedReservations).go();
+    await delete(signedInUsers).go();
   });
 }

@@ -33,6 +33,7 @@ dependencies:
   go_router: 18.0.2
   intl: 0.20.3
   path_provider: 2.1.6
+  stream_transform: 2.1.2
   two_dimensional_scrollables: 0.5.5
   ui:
     path: ../../packages/ui

@@ -69,6 +69,12 @@ final class ScheduleCursorActivated extends DailyScheduleEvent {
   const ScheduleCursorActivated();
 }
 
+final class ScheduleRejectionAcknowledged extends DailyScheduleEvent {
+  const ScheduleRejectionAcknowledged(this.changeKey);
+
+  final String changeKey;
+}
+
 final class DailyScheduleNoticeAcknowledged extends DailyScheduleEvent {
   const DailyScheduleNoticeAcknowledged();
 }
