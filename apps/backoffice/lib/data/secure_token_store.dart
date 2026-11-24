@@ -3,21 +3,19 @@ import 'package:api_client/api_client.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 final class SecureTokenStore implements TokenStore {
-  const SecureTokenStore([
-    // The data protection keychain needs a provisioning profile; the login keychain also works in unsigned builds.
-    this._storage = const FlutterSecureStorage(mOptions: MacOsOptions(usesDataProtectionKeychain: false)),
-  ]);
+  const SecureTokenStore({this.key = 'rafstoran_session'});
 
-  static const _key = 'rafstoran_session';
+  final String key;
 
-  final FlutterSecureStorage _storage;
+  // The data protection keychain needs a provisioning profile; the login keychain also works in unsigned builds.
+  final _storage = const FlutterSecureStorage(mOptions: MacOsOptions(usesDataProtectionKeychain: false));
 
   @override
-  Future<String?> read() => _storage.read(key: _key);
+  Future<String?> read() => _storage.read(key: key);
 
   @override
-  Future<void> write(String token) => _storage.write(key: _key, value: token);
+  Future<void> write(String token) => _storage.write(key: key, value: token);
 
   @override
-  Future<void> clear() => _storage.delete(key: _key);
+  Future<void> clear() => _storage.delete(key: key);
 }

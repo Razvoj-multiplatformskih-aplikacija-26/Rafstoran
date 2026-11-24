@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:api_client/api_client.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 import 'package:path_provider/path_provider.dart';
@@ -11,14 +13,15 @@ import 'dependencies.dart';
 
 BackofficeDependencies serverDependencies({required Uri baseUri}) {
   const clock = SystemClock();
+  final place = workstation(Platform.environment['RAFSTORAN_WORKSTATION']);
   final api = ApiClient(
     baseUri: baseUri,
     appVersion: BackofficeDependencies.appVersion,
-    tokens: const SecureTokenStore(),
+    tokens: SecureTokenStore(key: place == null ? 'rafstoran_session' : 'rafstoran_session_$place'),
   );
   final database = LocalDatabase(
     driftDatabase(
-      name: 'rafstoran',
+      name: place == null ? 'rafstoran' : 'rafstoran-$place',
       native: const DriftNativeOptions(databaseDirectory: getApplicationSupportDirectory),
     ),
   );
@@ -37,4 +40,12 @@ BackofficeDependencies serverDependencies({required Uri baseUri}) {
     slots: HttpSlotRepository(api),
     sessions: LocalFirstSessions(remote: HttpSessionRepository(api), database: database),
   );
+}
+
+String? workstation(String? value) {
+  if (value == null || value.isEmpty) return null;
+  if (!RegExp(r'^[a-z0-9-]{1,20}$').hasMatch(value)) {
+    throw ArgumentError.value(value, 'RAFSTORAN_WORKSTATION', 'Use 1 to 20 lowercase letters, digits or dashes');
+  }
+  return value;
 }
