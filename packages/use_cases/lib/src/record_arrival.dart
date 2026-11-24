@@ -10,10 +10,14 @@ final class RecordArrival {
   final ReservationRepository reservations;
   final Clock clock;
 
-  Future<Result<Reservation>> call({required ReservationId id, required User by}) => changeStatus(
-    reservations,
-    id,
-    by: by,
-    change: (reservation) => recordArrival(reservation, by: by, now: clock.now()),
-  );
+  Future<Result<Reservation>> call({required ReservationId id, required User by, DateTime? recordedAt}) async =>
+      switch (actionTime(by: by, recordedAt: recordedAt, now: clock.now())) {
+        Failure(:final error) => Failure(error),
+        Success(value: final at) => await changeStatus(
+          reservations,
+          id,
+          by: by,
+          change: (reservation) => recordArrival(reservation, by: by, now: at),
+        ),
+      };
 }

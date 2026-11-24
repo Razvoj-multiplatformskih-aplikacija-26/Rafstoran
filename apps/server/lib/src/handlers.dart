@@ -85,16 +85,26 @@ final class RestaurantHandlers {
     return respond(created, status: 201);
   }
 
-  Future<Response> confirm(Request request) => _change(request, (id, actor) => _confirmReservation(id: id, by: actor));
+  Future<Response> confirm(Request request) => _change(
+    request,
+    (id, actor) async => _confirmReservation(id: id, by: actor, recordedAt: await _recordedAt(request)),
+  );
 
   Future<Response> cancel(Request request) => _change(request, (id, actor) async {
     final body = CancellationDto.fromJson(await readObject(request));
-    return _cancelReservation(id: id, by: actor, reason: body.reason);
+    return _cancelReservation(id: id, by: actor, reason: body.reason, recordedAt: body.recordedAt);
   });
 
-  Future<Response> arrival(Request request) => _change(request, (id, actor) => _recordArrival(id: id, by: actor));
+  Future<Response> arrival(Request request) =>
+      _change(request, (id, actor) async => _recordArrival(id: id, by: actor, recordedAt: await _recordedAt(request)));
 
-  Future<Response> noShow(Request request) => _change(request, (id, actor) => _recordNoShow(id: id, by: actor));
+  Future<Response> noShow(Request request) =>
+      _change(request, (id, actor) async => _recordNoShow(id: id, by: actor, recordedAt: await _recordedAt(request)));
+
+  Future<DateTime?> _recordedAt(Request request) async => switch (await readOptionalObject(request)) {
+    final body? => StatusChangeDto.fromJson(body).recordedAt,
+    null => null,
+  };
 
   Future<Response> _change(
     Request request,

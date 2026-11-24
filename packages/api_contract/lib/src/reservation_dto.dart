@@ -123,11 +123,24 @@ final class NewReservationDto {
 }
 
 final class CancellationDto {
-  const CancellationDto({required this.reason});
+  const CancellationDto({required this.reason, this.recordedAt});
 
   final String reason;
+  final DateTime? recordedAt;
 
-  Map<String, Object?> toJson() => {'reason': reason};
+  Map<String, Object?> toJson() => {'reason': reason, if (recordedAt case final at?) 'recordedAt': instantToJson(at)};
 
-  factory CancellationDto.fromJson(Map<String, Object?> json) => CancellationDto(reason: jsonString(json, 'reason'));
+  factory CancellationDto.fromJson(Map<String, Object?> json) =>
+      CancellationDto(reason: jsonString(json, 'reason'), recordedAt: jsonOptionalInstant(json, 'recordedAt'));
+}
+
+final class StatusChangeDto {
+  const StatusChangeDto({this.recordedAt});
+
+  final DateTime? recordedAt;
+
+  Map<String, Object?> toJson() => {if (recordedAt case final at?) 'recordedAt': instantToJson(at)};
+
+  factory StatusChangeDto.fromJson(Map<String, Object?> json) =>
+      StatusChangeDto(recordedAt: jsonOptionalInstant(json, 'recordedAt'));
 }

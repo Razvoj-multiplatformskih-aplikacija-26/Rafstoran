@@ -59,6 +59,17 @@ extension DomainErrorMapping on DomainError {
       title: 'Arrival outside the slot',
       min: early.inMinutes,
     ),
+    ActionTimeInFuture() => const ProblemDto(
+      status: 422,
+      code: ErrorCodes.actionTimeInFuture,
+      title: 'Action time in the future',
+    ),
+    ActionTooOld(:final max) => ProblemDto(
+      status: 422,
+      code: ErrorCodes.actionTooOld,
+      title: 'Action too old',
+      max: max.inMinutes,
+    ),
     InvalidTransition(:final from, :final to) => ProblemDto(
       status: 409,
       code: ErrorCodes.invalidTransition,
@@ -109,6 +120,8 @@ extension ProblemMapping on ProblemDto {
     ProblemDto(code: ErrorCodes.reservationStarted) => const ReservationStarted(),
     ProblemDto(code: ErrorCodes.reservationNotStarted) => const ReservationNotStarted(),
     ProblemDto(code: ErrorCodes.arrivalOutsideSlot, :final min?) => ArrivalOutsideSlot(early: Duration(minutes: min)),
+    ProblemDto(code: ErrorCodes.actionTimeInFuture) => const ActionTimeInFuture(),
+    ProblemDto(code: ErrorCodes.actionTooOld, :final max?) => ActionTooOld(max: Duration(minutes: max)),
     ProblemDto(code: ErrorCodes.invalidTransition, :final from?, :final to?) => InvalidTransition(
       from: from.toDomain(),
       to: to.toDomain(),

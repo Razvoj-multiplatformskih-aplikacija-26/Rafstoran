@@ -9,6 +9,8 @@ abstract final class ErrorCodes {
   static const reservationStarted = 'reservation-started';
   static const reservationNotStarted = 'reservation-not-started';
   static const arrivalOutsideSlot = 'arrival-outside-slot';
+  static const actionTimeInFuture = 'action-time-in-future';
+  static const actionTooOld = 'action-too-old';
   static const invalidTransition = 'invalid-transition';
   static const noTableAvailable = 'no-table-available';
   static const guestAlreadyBooked = 'guest-already-booked';
@@ -23,4 +25,6 @@ abstract final class ErrorCodes {
   static const invalidCredentials = 'invalid-credentials';
   static const sessionExpired = 'session-expired';
   static const signInRequired = 'sign-in-required';
+  static const idempotencyKeyReused = 'idempotency-key-reused';
+  static const idempotencyKeyInUse = 'idempotency-key-in-use';
 }

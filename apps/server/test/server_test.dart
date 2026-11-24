@@ -22,7 +22,7 @@ late Uri base;
 late String demoPassword;
 late String jwtSecret;
 
-const testGuests = 10;
+const testGuests = 14;
 
 Future<String> logIn(String login) async {
   final answer = await http.post(
@@ -74,6 +74,44 @@ Future<void> migrateWithDbmate(Uri databaseUrl) async {
   if (result.exitCode != 0) throw StateError('dbmate failed: ${result.stderr}');
 }
 
+Uri confirmation(String id) => base.replace(path: ApiPaths.confirmation(id));
+
+Uri cancellation(String id) => base.replace(path: ApiPaths.cancellation(id));
+
+final cancel = jsonEncode(const CancellationDto(reason: 'test').toJson());
+
+Future<String> reservationOf(String login, String guestId) async {
+  final created = await reserve(await logIn(login), guestId, await slotWithOneTableForTen(), partySize: 2);
+  return (jsonDecode(created.body) as Map<String, Object?>)['id']! as String;
+}
+
+ReservationStatusDto statusOf(http.Response response) =>
+    ReservationDto.fromJson(jsonDecode(response.body) as Map<String, Object?>).status;
+
+Future<String> pastConfirmedReservation(String guestId, DateTime start) async {
+  final rows = await database.execute(
+    Sql.named("""
+      INSERT INTO reservations (guest_id, table_id, starts_at, ends_at, party_size, status, status_by, status_at, created_at)
+      SELECT @guest, id, @start, @end, 2, 'confirmed', 'u-waiter', @created, @created
+      FROM dining_tables
+      WHERE id NOT IN (
+        SELECT table_id FROM reservations
+        WHERE status IN ('pending', 'confirmed', 'arrived') AND tstzrange(starts_at, ends_at) && tstzrange(@start, @end)
+      )
+      ORDER BY capacity DESC
+      LIMIT 1
+      RETURNING id::text
+    """),
+    parameters: {
+      'guest': guestId,
+      'start': start,
+      'end': start.add(TimeSlot.duration),
+      'created': start.subtract(const Duration(days: 1)),
+    },
+  );
+  return rows.single.single! as String;
+}
+
 String codeOf(http.Response response) => (jsonDecode(response.body) as Map<String, Object?>)['code']! as String;
 
 void main() {
@@ -108,7 +146,14 @@ void main() {
       ttl: const Duration(hours: 1),
     );
     server = RelicServer(() => IOAdapter.bind(InternetAddress.loopbackIPv4, port: 0));
-    await server.mountAndStart(buildHandler(handlers, sessions, corsOrigins: const []));
+    await server.mountAndStart(
+      buildHandler(
+        handlers,
+        sessions,
+        idempotency: IdempotencyKeys(database, clock: clock),
+        corsOrigins: const [],
+      ),
+    );
     base = Uri.parse('http://localhost:${server.port}');
   });
 
@@ -207,17 +252,102 @@ void main() {
     },
   );
 
-  test('two staff changing the same reservation at once: one wins, the other is told it already changed', () async {
-    final created = await reserve(await logIn('test9'), 'u-test-9', await slotWithOneTableForTen(), partySize: 2);
-    final id = (jsonDecode(created.body) as Map<String, Object?>)['id']! as String;
+  test('a change made after another place changed the reservation is refused with who changed it and when', () async {
+    final id = await reservationOf('test9', 'u-test-9');
+
+    final cancelled = await http.post(cancellation(id), headers: as(await logIn('manager1')), body: cancel);
+    final confirmed = await http.post(confirmation(id), headers: as(await logIn('waiter1')));
+
+    expect([cancelled.statusCode, confirmed.statusCode], [200, 409]);
+    final problem = ProblemDto.fromJson(jsonDecode(confirmed.body) as Map<String, Object?>);
+    expect(problem.code, ErrorCodes.invalidTransition);
+    expect((problem.from?.kind, problem.from?.by), (ReservationStatusDto.cancelled, 'u-manager'));
+  });
+
+  test('two places that want the same outcome at once both succeed, with the status recorded first', () async {
+    final id = await reservationOf('test10', 'u-test-10');
     final waiter = as(await logIn('waiter1'));
+    final manager = as(await logIn('manager1'));
 
     final answers = await Future.wait([
-      http.post(base.replace(path: ApiPaths.confirmation(id)), headers: waiter),
-      http.post(base.replace(path: ApiPaths.confirmation(id)), headers: waiter),
+      http.post(confirmation(id), headers: waiter),
+      http.post(confirmation(id), headers: manager),
     ]);
 
-    expect(answers.map((answer) => answer.statusCode), unorderedEquals([200, 409]));
-    expect(codeOf(answers.firstWhere((answer) => answer.statusCode == 409)), ErrorCodes.invalidTransition);
+    expect(answers.map((answer) => answer.statusCode), [200, 200]);
+    expect(statusOf(answers.first).toJson(), statusOf(answers.last).toJson());
+  });
+
+  test('a repeated change with the same Idempotency-Key gets the first answer, even after another change', () async {
+    final id = await reservationOf('test11', 'u-test-11');
+    final waiter = {...as(await logIn('waiter1')), ApiHeaders.idempotencyKey: 'confirm-$id'};
+
+    final first = await http.post(confirmation(id), headers: waiter);
+    await http.post(cancellation(id), headers: as(await logIn('manager1')), body: cancel);
+    final repeated = await http.post(confirmation(id), headers: waiter);
+    final withoutKey = await http.post(confirmation(id), headers: as(await logIn('waiter1')));
+
+    expect([first.statusCode, repeated.statusCode, withoutKey.statusCode], [200, 200, 409]);
+    expect(repeated.body, first.body);
+    expect(repeated.headers['idempotent-replayed'], 'true');
+  });
+
+  test('one key is one request: another request is refused, a running one waits, an abandoned one runs', () async {
+    final id = await reservationOf('test12', 'u-test-12');
+    final headers = {...as(await logIn('waiter1')), ApiHeaders.idempotencyKey: 'key-$id'};
+    final key = {'key': 'key-$id'};
+
+    final first = await http.post(confirmation(id), headers: headers);
+    final other = await http.post(cancellation(id), headers: headers, body: cancel);
+    await database.execute(
+      Sql.named('UPDATE idempotency_keys SET status = NULL, body = NULL WHERE key = @key'),
+      parameters: key,
+    );
+    final running = await http.post(confirmation(id), headers: headers);
+    await database.execute(
+      Sql.named("UPDATE idempotency_keys SET created_at = now() - interval '2 minutes' WHERE key = @key"),
+      parameters: key,
+    );
+    final abandoned = await http.post(confirmation(id), headers: headers);
+
+    expect([first, other, running, abandoned].map((answer) => answer.statusCode), [200, 422, 409, 200]);
+    expect([codeOf(other), codeOf(running)], [ErrorCodes.idempotencyKeyReused, ErrorCodes.idempotencyKeyInUse]);
+    expect(statusOf(abandoned).toJson(), statusOf(first).toJson());
+  });
+
+  test('a change recorded without network keeps the time it was made, within limits the server sets', () async {
+    final now = DateTime.now().toUtc();
+    final start = now.subtract(TimeSlot.duration + const Duration(hours: 1));
+    final id = await pastConfirmedReservation('u-test-13', start);
+    final waiter = as(await logIn('waiter1'));
+    Future<http.Response> arrival(DateTime? recordedAt) => http.post(
+      base.replace(path: ApiPaths.arrival(id)),
+      headers: waiter,
+      body: jsonEncode(StatusChangeDto(recordedAt: recordedAt).toJson()),
+    );
+    final guestCancel = await http.post(
+      cancellation(id),
+      headers: as(await logIn('test13')),
+      body: jsonEncode(CancellationDto(reason: 'test', recordedAt: now).toJson()),
+    );
+
+    final answers = [
+      await arrival(now.add(const Duration(minutes: 10))),
+      await arrival(now.subtract(const Duration(hours: 13))),
+      await arrival(null),
+      await arrival(start.add(const Duration(minutes: 5))),
+    ];
+
+    expect(guestCancel.statusCode, 403);
+    expect(answers.map((answer) => answer.statusCode), [422, 422, 422, 200]);
+    expect(answers.take(3).map(codeOf), [
+      ErrorCodes.actionTimeInFuture,
+      ErrorCodes.actionTooOld,
+      ErrorCodes.arrivalOutsideSlot,
+    ]);
+    expect(
+      ReservationDto.fromJson(jsonDecode(answers.last.body) as Map<String, Object?>).status.at,
+      start.add(const Duration(minutes: 5)),
+    );
   });
 }

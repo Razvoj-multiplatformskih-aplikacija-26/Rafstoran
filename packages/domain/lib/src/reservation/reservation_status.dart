@@ -115,3 +115,8 @@ bool canTransition(ReservationStatus from, ReservationStatus to) => switch ((fro
   (Pending() || Confirmed(), NoShow()) => true,
   _ => false,
 };
+
+bool sameIntent(ReservationStatus current, ReservationStatus intended) => switch ((current, intended)) {
+  (Confirmed(), Confirmed()) || (Cancelled(), Cancelled()) || (Arrived(), Arrived()) || (NoShow(), NoShow()) => true,
+  _ => false,
+};

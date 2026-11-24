@@ -46,6 +46,8 @@ void main() {
       const ReservationStarted(),
       const ReservationNotStarted(),
       const ArrivalOutsideSlot(early: Duration(hours: 1)),
+      const ActionTimeInFuture(),
+      const ActionTooOld(max: Duration(hours: 12)),
       const NoTableAvailable(),
       const GuestAlreadyBooked(),
       const InvalidGuestName(61, max: 60),

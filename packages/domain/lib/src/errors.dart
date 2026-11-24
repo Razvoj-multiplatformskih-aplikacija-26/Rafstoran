@@ -179,3 +179,23 @@ final class NotAllowed extends DomainError {
 final class NotFound extends DomainError {
   const NotFound();
 }
+
+final class ActionTimeInFuture extends DomainError {
+  const ActionTimeInFuture();
+}
+
+@immutable
+final class ActionTooOld extends DomainError {
+  const ActionTooOld({required this.max});
+
+  final Duration max;
+
+  @override
+  bool operator ==(Object other) => other is ActionTooOld && other.max == max;
+
+  @override
+  int get hashCode => Object.hash(ActionTooOld, max);
+
+  @override
+  String toString() => 'ActionTooOld(max: $max)';
+}

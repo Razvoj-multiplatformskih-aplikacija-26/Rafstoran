@@ -15,6 +15,8 @@ Future<Result<Reservation>> changeStatus(
     final reservation = await reservations.find(id);
     if (reservation == null || !AccessPolicy.canView(by, reservation)) return const Failure(NotFound());
     switch (change(reservation)) {
+      case Failure(error: InvalidTransition(:final from, :final to)) when sameIntent(from, to):
+        return Success(reservation);
       case Failure(:final error):
         return Failure(error);
       case Success(:final value):

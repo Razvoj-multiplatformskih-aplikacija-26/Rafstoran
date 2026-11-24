@@ -27,6 +27,8 @@ abstract final class ApiQuery {
 
 abstract final class ApiHeaders {
   static const appVersion = 'X-App-Version';
+  static const idempotencyKey = 'Idempotency-Key';
+  static const idempotentReplayed = 'Idempotent-Replayed';
 }
 
 abstract final class ApiCookies {

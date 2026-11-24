@@ -2,6 +2,7 @@ export 'src/availability.dart';
 export 'src/errors.dart';
 export 'src/identifiers.dart';
 export 'src/reservation/access_policy.dart';
+export 'src/reservation/action_time.dart';
 export 'src/reservation/guest_name.dart';
 export 'src/reservation/party_size.dart';
 export 'src/reservation/phone_number.dart';

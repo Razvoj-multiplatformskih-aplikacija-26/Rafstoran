@@ -33,6 +33,16 @@ Future<Map<String, Object?>> readObject(Request request) async {
   };
 }
 
+Future<Map<String, Object?>?> readOptionalObject(Request request) async {
+  final text = await request.readAsString(maxLength: maxBodyBytes);
+  if (text.trim().isEmpty) return null;
+  if (request.mimeType != MimeType.json) throw const UnsupportedMediaType();
+  return switch (jsonDecode(text)) {
+    final Map<String, Object?> object => object,
+    _ => throw const FormatException('Expected a JSON object'),
+  };
+}
+
 Response respond(Result<Reservation> result, {int status = 200}) => switch (result) {
   Success(:final value) => json(status, value.toDto().toJson()),
   Failure(:final error) => problem(error),

@@ -12,6 +12,8 @@ const tables = [
 ];
 
 const guest = User(id: UserId('u-guest'), name: 'guest1', role: Role.guest);
+const waiter = User(id: UserId('u-waiter'), name: 'Marija Kostić', role: Role.waiter);
+const manager = User(id: UserId('u-manager'), name: 'Nenad Popović', role: Role.manager);
 
 final class InMemoryRestaurant implements ReservationRepository, SlotRepository {
   InMemoryRestaurant({required this.clock, List<Reservation> reservations = const []})

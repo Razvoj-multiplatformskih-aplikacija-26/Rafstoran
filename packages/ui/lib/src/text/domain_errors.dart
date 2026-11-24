@@ -15,6 +15,8 @@ extension DomainErrorMessage on DomainError {
     ReservationNotStarted() => 'Termin još nije počeo.',
     ArrivalOutsideSlot(:final early) =>
       'Dolazak se beleži najranije ${hoursLabel(early.inHours)} pre termina i najkasnije do njegovog kraja.',
+    ActionTimeInFuture() => 'Vreme izmene je u budućnosti. Proverite sat na računaru.',
+    ActionTooOld(:final max) => 'Izmena je starija od ${hoursLabel(max.inHours)} i server je više ne prihvata.',
     InvalidTransition() => 'Ova promena rezervacije nije moguća.',
     NoTableAvailable() => 'Nema slobodnog stola za izabrani termin.',
     GuestAlreadyBooked() => 'Gost već ima rezervaciju u to vreme.',

@@ -66,7 +66,6 @@ void main() {
   });
 
   test('staff enter a phone reservation that is confirmed and records who entered it', () async {
-    const waiter = User(id: UserId('u-waiter'), name: 'Marija Kostić', role: Role.waiter);
     final caller = ContactGuest.parse(name: 'Ana Petrović', phone: '064 123 4567').valueOrNull!;
     final reservation = (await create(by: waiter, guest: caller, start: tonight, partySize: two)).valueOrNull!;
     expect(reservation.guest, caller);
@@ -81,5 +80,27 @@ void main() {
       await create(by: guest, guest: const AccountGuest(UserId('u-other')), start: tonight, partySize: two),
       const Failure<Reservation>(NotAllowed()),
     );
+  });
+
+  test('a second place recording the same outcome succeeds with the status the first one recorded', () async {
+    final created = (await create(by: guest, start: tonight, partySize: two)).valueOrNull!;
+    final confirm = ConfirmReservation(reservations: restaurant, clock: FixedClock(noon));
+
+    final first = await confirm(id: created.id, by: waiter);
+    final second = await confirm(id: created.id, by: manager);
+
+    expect(second, first);
+    expect((second.valueOrNull?.status as Confirmed?)?.confirmedBy, waiter.id);
+  });
+
+  test('a change recorded earlier is judged at the time it was recorded', () async {
+    final created = (await create(by: guest, start: tonight, partySize: two)).valueOrNull!;
+    final afterStart = FixedClock(tonight.add(const Duration(minutes: 30)));
+    final confirm = ConfirmReservation(reservations: restaurant, clock: afterStart);
+
+    expect(await confirm(id: created.id, by: waiter), const Failure<Reservation>(ReservationStarted()));
+    final recorded = tonight.subtract(const Duration(minutes: 10));
+    final confirmed = await confirm(id: created.id, by: waiter, recordedAt: recorded);
+    expect(confirmed.valueOrNull?.status, Confirmed(confirmedBy: waiter.id, at: recorded));
   });
 }
