@@ -15,8 +15,17 @@ Future<void> initializeTestEnvironment() {
   return initializeDateFormatting('sr_Latn');
 }
 
-AppDependencies fakeDependencies({DateTime? now, Duration latency = Duration.zero, bool signedIn = true}) =>
-    AppDependencies.fake(clock: FixedClock(now ?? fridayNoon), latency: latency, signedIn: signedIn);
+AppDependencies fakeDependencies({
+  DateTime? now,
+  Duration latency = Duration.zero,
+  bool signedIn = true,
+  ReservationShortcuts? shortcuts,
+}) => AppDependencies.fake(
+  clock: FixedClock(now ?? fridayNoon),
+  latency: latency,
+  signedIn: signedIn,
+  shortcuts: shortcuts,
+);
 
 Widget appWith(AppDependencies dependencies) => RafstoranApp(dependencies: dependencies);
 

@@ -4,6 +4,7 @@ import 'package:use_cases/use_cases.dart';
 
 import 'data/fake_restaurant.dart';
 import 'data/fake_sessions.dart';
+import 'data/home_screen_reservation_shortcuts.dart';
 
 final class AppDependencies {
   AppDependencies({
@@ -11,6 +12,7 @@ final class AppDependencies {
     required ReservationRepository reservations,
     required SlotRepository slots,
     required SessionRepository sessions,
+    required ReservationShortcuts shortcuts,
     this.fakeRestaurant,
   }) : getAvailableSlots = GetAvailableSlots(slots: slots, clock: clock),
        createReservation = CreateReservation(reservations: reservations, slots: slots, clock: clock),
@@ -19,6 +21,7 @@ final class AppDependencies {
        logIn = LogIn(sessions: sessions),
        restoreSession = RestoreSession(sessions: sessions),
        logOut = LogOut(sessions: sessions),
+       pinReservationShortcut = PinReservationShortcut(shortcuts: shortcuts, clock: clock),
        sessionExpirations = sessions.expirations;
 
   factory AppDependencies.server({
@@ -32,16 +35,23 @@ final class AppDependencies {
       reservations: HttpReservationRepository(api),
       slots: HttpSlotRepository(api),
       sessions: HttpSessionRepository(api),
+      shortcuts: HomeScreenReservationShortcuts(),
     );
   }
 
-  factory AppDependencies.fake({Clock clock = const SystemClock(), Duration? latency, bool signedIn = true}) {
+  factory AppDependencies.fake({
+    Clock clock = const SystemClock(),
+    Duration? latency,
+    bool signedIn = true,
+    ReservationShortcuts? shortcuts,
+  }) {
     final restaurant = latency == null ? FakeRestaurant(clock: clock) : FakeRestaurant(clock: clock, latency: latency);
     return AppDependencies(
       clock: clock,
       reservations: restaurant,
       slots: restaurant,
       sessions: FakeSessions(guest, signedIn: signedIn),
+      shortcuts: shortcuts ?? HomeScreenReservationShortcuts(),
       fakeRestaurant: restaurant,
     );
   }
@@ -58,6 +68,7 @@ final class AppDependencies {
   final LogIn logIn;
   final RestoreSession restoreSession;
   final LogOut logOut;
+  final PinReservationShortcut pinReservationShortcut;
   final Stream<void> sessionExpirations;
   final FakeRestaurant? fakeRestaurant;
 }

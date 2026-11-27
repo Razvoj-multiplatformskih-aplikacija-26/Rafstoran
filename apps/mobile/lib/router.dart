@@ -69,8 +69,12 @@ GoRouter createRouter() {
                   GoRoute(
                     path: ':id',
                     parentNavigatorKey: rootNavigatorKey,
-                    builder: (context, state) =>
-                        ReservationDetailScreen(id: ReservationId(state.pathParameters['id']!)),
+                    builder: (context, state) => BlocProvider(
+                      create: (context) => ReservationShortcutBloc(
+                        pinReservationShortcut: context.read<AppDependencies>().pinReservationShortcut,
+                      ),
+                      child: ReservationDetailScreen(id: ReservationId(state.pathParameters['id']!)),
+                    ),
                   ),
                 ],
               ),

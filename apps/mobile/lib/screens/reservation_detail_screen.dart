@@ -3,6 +3,7 @@ import 'package:domain/domain.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:ui/ui.dart';
+import 'package:use_cases/use_cases.dart';
 
 import 'my_reservations_screen.dart';
 
@@ -18,30 +19,57 @@ class ReservationDetailScreen extends StatelessWidget {
     return null;
   }
 
+  void _showShortcutNotice(BuildContext context, ReservationShortcutState state) {
+    final message = switch (state) {
+      ReservationShortcutFinished(outcome: ShortcutOutcome.notSupported || ShortcutOutcome.unknown) =>
+        'Prečica nije dostupna na ovom uređaju.',
+      ReservationShortcutFailed() => 'Prečica nije dodata. Pokušajte ponovo.',
+      _ => null,
+    };
+    if (message != null) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+  }
+
   @override
   Widget build(BuildContext context) {
-    return BlocBuilder<MyReservationsBloc, MyReservationsState>(
-      builder: (context, state) {
-        if (state is! MyReservationsLoaded) return const _NotFound();
-        final reservation = _find(state);
-        if (reservation == null) return const _NotFound();
-        return _DetailBody(
-          reservation: reservation,
-          busy: state.isCancelling(reservation),
-          onCancel: state.canCancel(reservation) && !state.isBusy
-              ? () => confirmCancellation(context, reservation)
-              : null,
-        );
-      },
+    return BlocListener<ReservationShortcutBloc, ReservationShortcutState>(
+      listener: _showShortcutNotice,
+      child: BlocBuilder<MyReservationsBloc, MyReservationsState>(
+        builder: (context, state) {
+          if (state is! MyReservationsLoaded) return const _NotFound();
+          final reservation = _find(state);
+          if (reservation == null) return const _NotFound();
+          final shortcuts = context.watch<ReservationShortcutBloc>();
+          final offersShortcut = shortcuts.offersFor(reservation);
+          return _DetailBody(
+            reservation: reservation,
+            busy: state.isCancelling(reservation),
+            onCancel: state.canCancel(reservation) && !state.isBusy
+                ? () => confirmCancellation(context, reservation)
+                : null,
+            onPinShortcut: offersShortcut && shortcuts.state is! ReservationShortcutPinning
+                ? () => shortcuts.add(ReservationShortcutRequested(reservation))
+                : null,
+            offersShortcut: offersShortcut,
+          );
+        },
+      ),
     );
   }
 }
 
 class _DetailBody extends StatelessWidget {
-  const _DetailBody({required this.reservation, required this.onCancel, this.busy = false});
+  const _DetailBody({
+    required this.reservation,
+    required this.onCancel,
+    required this.onPinShortcut,
+    required this.offersShortcut,
+    this.busy = false,
+  });
 
   final Reservation reservation;
   final VoidCallback? onCancel;
+  final VoidCallback? onPinShortcut;
+  final bool offersShortcut;
   final bool busy;
 
   List<Widget> _statusRows(ReservationStatus status) => switch (status) {
@@ -133,6 +161,17 @@ class _DetailBody extends StatelessWidget {
                   ],
                 ),
               ),
+              if (offersShortcut) ...[
+                const SizedBox(height: 16),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    onPressed: onPinShortcut,
+                    icon: const Icon(Icons.add_to_home_screen),
+                    label: const Text('Dodaj na početni ekran'),
+                  ),
+                ),
+              ],
             ],
           ),
         ),

@@ -21,6 +21,8 @@ dependencies:
     sdk: flutter
   flutter_secure_storage: 11.2.0
   go_router: 18.0.2
+  home_screen_shortcut:
+    path: ../../plugins/home_screen_shortcut
   intl: 0.20.3
   ui:
     path: ../../packages/ui

@@ -6,4 +6,5 @@ export 'src/login_form/login_form_bloc.dart';
 export 'src/my_reservations/my_reservations_bloc.dart';
 export 'src/new_reservation/new_reservation_bloc.dart';
 export 'src/reservation_form/reservation_form_bloc.dart';
+export 'src/reservation_shortcut/reservation_shortcut_bloc.dart';
 export 'src/session/session_bloc.dart';
