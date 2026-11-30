@@ -16,9 +16,10 @@ sealed class ApiAnswer {
 }
 
 final class ApiAccepted extends ApiAnswer {
-  const ApiAccepted(this.json);
+  const ApiAccepted(this.json, {this.replayed = false});
 
   final Object? json;
+  final bool replayed;
 }
 
 final class ApiRejected extends ApiAnswer {
@@ -94,7 +95,9 @@ final class ApiClient {
   ApiAnswer _answerOf(http.Response response) {
     final status = response.statusCode;
     final json = readJson(() => response.body.isEmpty ? null : jsonDecode(utf8.decode(response.bodyBytes)));
-    if (status >= 200 && status < 300) return ApiAccepted(json);
+    if (status >= 200 && status < 300) {
+      return ApiAccepted(json, replayed: response.headers[ApiHeaders.idempotentReplayed.toLowerCase()] == 'true');
+    }
     if (status >= 400 && status < 500 && json is Map<String, Object?>) {
       final problem = readJson(() => ProblemDto.fromJson(json));
       if (problem.code case ErrorCodes.sessionExpired || ErrorCodes.signInRequired) {

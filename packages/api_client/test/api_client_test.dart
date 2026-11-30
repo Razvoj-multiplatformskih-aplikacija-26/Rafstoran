@@ -73,4 +73,60 @@ void main() {
       throwsA(isA<RepositoryException>().having((e) => e.failure, 'failure', RepositoryFailure.unreachable)),
     );
   });
+  test('a replayed answer to a queued change is followed by a read of the reservation as it is now', () async {
+    final booked = Reservation(
+      id: const ReservationId('r-1'),
+      guest: const AccountGuest(UserId('u-ana')),
+      slot: TimeSlot.existing(DateTime.utc(2026, 10, 30, 18)),
+      partySize: PartySize.parse(2).valueOrNull!,
+      createdAt: DateTime.utc(2026, 10, 28, 9),
+    );
+    final confirmed = booked.copyWith(
+      status: Confirmed(confirmedBy: const UserId('u-waiter'), at: DateTime.utc(2026, 10, 29, 10)),
+    );
+    final cancelled = booked.copyWith(
+      status: Cancelled(
+        reason: 'Gost zvao',
+        cancelledBy: const UserId('u-manager'),
+        at: DateTime.utc(2026, 10, 29, 10, 5),
+      ),
+    );
+    final requests = <String>[];
+    final server = MockClient((request) async {
+      requests.add('${request.method} ${request.url.path}');
+      if (request.method == 'POST') {
+        expect(request.headers[ApiHeaders.idempotencyKey], 'key-1');
+        return http.Response(jsonEncode(confirmed.toDto().toJson()), 200, headers: {'idempotent-replayed': 'true'});
+      }
+      return http.Response(jsonEncode(cancelled.toDto().toJson()), 200);
+    });
+
+    final result = await reservationsOver(server)
+        .send(const ReservationId('r-1'), confirmed.status, idempotencyKey: 'key-1');
+
+    expect(requests, ['POST ${ApiPaths.confirmation('r-1')}', 'GET ${ApiPaths.reservation('r-1')}']);
+    expect(result, isA<Success<Reservation>>().having((s) => s.value.status, 'status', cancelled.status));
+  });
+  test('a replayed answer stays a success when the following read is refused', () async {
+    final confirmed = Reservation(
+      id: const ReservationId('r-1'),
+      guest: const AccountGuest(UserId('u-ana')),
+      slot: TimeSlot.existing(DateTime.utc(2026, 10, 30, 18)),
+      partySize: PartySize.parse(2).valueOrNull!,
+      createdAt: DateTime.utc(2026, 10, 28, 9),
+      status: Confirmed(confirmedBy: const UserId('u-waiter'), at: DateTime.utc(2026, 10, 29, 10)),
+    );
+    final server = MockClient((request) async {
+      if (request.method == 'POST') {
+        return http.Response(jsonEncode(confirmed.toDto().toJson()), 200, headers: {'idempotent-replayed': 'true'});
+      }
+      final problem = const ProblemDto(status: 400, code: 'unknown-problem', title: 'Unknown problem');
+      return http.Response(jsonEncode(problem.toJson()), 400, headers: {'content-type': ProblemDto.mediaType});
+    });
+
+    final result = await reservationsOver(server)
+        .send(const ReservationId('r-1'), confirmed.status, idempotencyKey: 'key-1');
+
+    expect(result, isA<Success<Reservation>>().having((s) => s.value.status, 'status', confirmed.status));
+  });
 }

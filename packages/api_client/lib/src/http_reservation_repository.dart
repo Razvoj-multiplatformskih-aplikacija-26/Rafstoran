@@ -35,14 +35,23 @@ final class HttpReservationRepository implements ReservationRepository, StatusCh
   }
 
   @override
-  Future<Result<Reservation>> save(Reservation reservation, {required ReservationStatus from}) =>
-      _change(reservation.id, reservation.status);
+  Future<Result<Reservation>> save(Reservation reservation, {required ReservationStatus from}) async =>
+      resultOf(await _change(reservation.id, reservation.status), _reservation);
 
   @override
-  Future<Result<Reservation>> send(ReservationId id, ReservationStatus status, {required String idempotencyKey}) =>
-      _change(id, status, recorded: true, headers: {ApiHeaders.idempotencyKey: idempotencyKey});
+  Future<Result<Reservation>> send(ReservationId id, ReservationStatus status, {required String idempotencyKey}) async {
+    final answer = await _change(id, status, recorded: true, headers: {ApiHeaders.idempotencyKey: idempotencyKey});
+    if (answer case ApiAccepted(replayed: true)) {
+      try {
+        if (await find(id) case final current?) return Success(current);
+      } on RepositoryException {
+        return resultOf(answer, _reservation);
+      }
+    }
+    return resultOf(answer, _reservation);
+  }
 
-  Future<Result<Reservation>> _change(
+  Future<ApiAnswer> _change(
     ReservationId reservation,
     ReservationStatus status, {
     bool recorded = false,
@@ -62,7 +71,7 @@ final class HttpReservationRepository implements ReservationRepository, StatusCh
       Pending() => throw ArgumentError.value(status, 'status', 'A pending reservation is created, not saved'),
       UnknownStatus() => throw ArgumentError.value(status, 'status', 'A client cannot set a status it does not know'),
     };
-    return resultOf(answer, _reservation);
+    return answer;
   }
 
   static DateTime? _recordedAt(ReservationStatus status) => switch (status) {
