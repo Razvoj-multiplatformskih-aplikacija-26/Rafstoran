@@ -17,9 +17,12 @@ Future<void> main() async {
   initializeDomainTimeZones();
   await initializeDateFormatting(serbianLatin);
   if (kDebugMode) Bloc.observer = ConsoleBlocObserver(debugPrint);
+  const fakeData = bool.fromEnvironment('FAKE_DATA');
   runApp(
     RafstoranApp(
-      dependencies: AppDependencies.server(baseUri: serverAddress(), tokens: const SecureTokenStore()),
+      dependencies: fakeData
+          ? AppDependencies.fake()
+          : AppDependencies.server(baseUri: serverAddress(), tokens: const SecureTokenStore()),
     ),
   );
 }
