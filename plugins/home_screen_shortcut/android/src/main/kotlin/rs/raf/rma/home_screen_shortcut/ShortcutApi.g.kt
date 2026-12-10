@@ -194,7 +194,8 @@ class FlutterError (
 
 enum class PinResult(val raw: Int) {
   REQUESTED(0),
-  NOT_SUPPORTED(1);
+  NOT_SUPPORTED(1),
+  ADDED(2);
 
   companion object {
     fun ofRaw(raw: Int): PinResult? {

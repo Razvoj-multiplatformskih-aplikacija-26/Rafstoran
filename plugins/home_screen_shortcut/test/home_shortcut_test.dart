@@ -46,6 +46,12 @@ void main() {
     expect(await ChannelShortcutPinner().pin(shortcut), PinOutcome.notSupported);
   });
 
+  test('a quick action that iOS adds at once is reported as added', () async {
+    answerOnChannel(PinResult.added);
+
+    expect(await ChannelShortcutPinner().pin(shortcut), PinOutcome.added);
+  });
+
   test('a platform without an implementation registers the Dart class that answers unknown', () async {
     UnknownShortcutPinner.registerWith();
     addTearDown(() => ShortcutPlatform.instance = ChannelShortcutPinner());

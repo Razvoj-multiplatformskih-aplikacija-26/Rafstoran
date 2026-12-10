@@ -21,6 +21,8 @@ class ReservationDetailScreen extends StatelessWidget {
 
   void _showShortcutNotice(BuildContext context, ReservationShortcutState state) {
     final message = switch (state) {
+      ReservationShortcutFinished(outcome: ShortcutOutcome.added) =>
+        'Prečica je dodata. Zadržite prst na ikonici Rafstorana na početnom ekranu.',
       ReservationShortcutFinished(outcome: ShortcutOutcome.notSupported || ShortcutOutcome.unknown) =>
         'Prečica nije dostupna na ovom uređaju.',
       ReservationShortcutFailed() => 'Prečica nije dodata. Pokušajte ponovo.',
@@ -168,7 +170,11 @@ class _DetailBody extends StatelessWidget {
                   child: TextButton.icon(
                     onPressed: onPinShortcut,
                     icon: const Icon(Icons.add_to_home_screen),
-                    label: const Text('Dodaj na početni ekran'),
+                    label: Text(
+                      Theme.of(context).platform == TargetPlatform.iOS
+                          ? 'Dodaj u brze radnje'
+                          : 'Dodaj na početni ekran',
+                    ),
                   ),
                 ),
               ],

@@ -66,6 +66,18 @@ void main() {
     expect(find.byType(SnackBar), findsNothing);
   });
 
+  testWidgets('on iOS the button names quick actions and the guest learns where the shortcut went', (tester) async {
+    usePhoneSize(tester);
+    await tester.pumpWidget(appWith(fakeDependencies(shortcuts: AnsweringShortcuts(ShortcutOutcome.added))));
+    await settle(tester);
+    await openFirstUpcomingReservation(tester);
+
+    await tester.tap(find.text('Dodaj u brze radnje'));
+    await settle(tester);
+
+    expect(find.text('Prečica je dodata. Zadržite prst na ikonici Rafstorana na početnom ekranu.'), findsOneWidget);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
   test('the shortcut opens the reservation route and names the table time in restaurant time', () async {
     final pinner = RecordingPinner();
     final reservation = Reservation(

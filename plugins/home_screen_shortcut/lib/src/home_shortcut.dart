@@ -1,6 +1,6 @@
 import 'shortcut_api.g.dart';
 
-enum PinOutcome { requested, notSupported, unknown }
+enum PinOutcome { requested, added, notSupported, unknown }
 
 final class HomeShortcut {
   const HomeShortcut({required this.id, required this.shortLabel, required this.longLabel, required this.link});
@@ -35,6 +35,7 @@ final class ChannelShortcutPinner implements ShortcutPinner {
     return switch (await _api.requestPin(message)) {
       PinResult.requested => PinOutcome.requested,
       PinResult.notSupported => PinOutcome.notSupported,
+      PinResult.added => PinOutcome.added,
     };
   }
 }

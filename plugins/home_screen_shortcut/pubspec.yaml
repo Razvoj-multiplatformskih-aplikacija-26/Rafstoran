@@ -1,11 +1,11 @@
 name: home_screen_shortcut
-description: Pins a shortcut to the home screen that opens a link in the app; implemented on Android only.
+description: Adds a shortcut that opens a link in the app; Android pins it to the home screen, iOS adds it to the app icon quick actions.
 publish_to: none
 version: 0.1.0
 
 environment:
   sdk: ^3.13.0
-  flutter: '>=3.35.0'
+  flutter: '>=3.38.0'
 resolution: workspace
 
 dependencies:
@@ -26,7 +26,7 @@ flutter:
         package: rs.raf.rma.home_screen_shortcut
         pluginClass: HomeScreenShortcutPlugin
       ios:
-        dartPluginClass: UnknownShortcutPinner
+        pluginClass: HomeScreenShortcutPlugin
       macos:
         dartPluginClass: UnknownShortcutPinner
       windows:

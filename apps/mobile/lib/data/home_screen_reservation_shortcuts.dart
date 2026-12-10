@@ -21,6 +21,7 @@ final class HomeScreenReservationShortcuts implements ReservationShortcuts {
     );
     return switch (await (pinner ?? ShortcutPlatform.instance).pin(shortcut)) {
       PinOutcome.requested => ShortcutOutcome.requested,
+      PinOutcome.added => ShortcutOutcome.added,
       PinOutcome.notSupported => ShortcutOutcome.notSupported,
       PinOutcome.unknown => ShortcutOutcome.unknown,
     };

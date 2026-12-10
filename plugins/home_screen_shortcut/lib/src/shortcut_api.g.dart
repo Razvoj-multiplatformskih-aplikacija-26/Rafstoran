@@ -86,7 +86,7 @@ int _deepHash(Object? value) {
   return value.hashCode;
 }
 
-enum PinResult { requested, notSupported }
+enum PinResult { requested, notSupported, added }
 
 class ShortcutMessage {
   ShortcutMessage({required this.id, required this.shortLabel, required this.longLabel, required this.link});
