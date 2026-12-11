@@ -4,6 +4,7 @@ import 'package:api_mapping/api_mapping.dart';
 import 'package:dart_jsonwebtoken/dart_jsonwebtoken.dart';
 import 'package:domain/domain.dart';
 import 'package:relic/relic.dart' hide Result;
+import 'package:use_cases/use_cases.dart';
 
 import 'account_store.dart';
 import 'http.dart';
@@ -21,23 +22,30 @@ final currentSession = ContextProperty<Session>('session');
 const _signInRequired = ProblemDto(status: 401, code: ErrorCodes.signInRequired, title: 'Sign in required');
 const _sessionExpired = ProblemDto(status: 401, code: ErrorCodes.sessionExpired, title: 'Session expired');
 const _invalidCredentials = ProblemDto(status: 401, code: ErrorCodes.invalidCredentials, title: 'Invalid credentials');
+const _wrongPassword = ProblemDto(status: 403, code: ErrorCodes.invalidCredentials, title: 'Wrong password');
 const _algorithm = JWTAlgorithm.HS256;
 
 final class SessionHandlers {
-  SessionHandlers({required this.accounts, required String secret, required this.ttl, this.secureCookie = false})
-    : _key = SecretKey(secret),
-      _noAccountHash = hashPassword('no such account');
+  SessionHandlers({
+    required this.accounts,
+    required String secret,
+    required this.ttl,
+    this.secureCookie = false,
+    this.clock = const SystemClock(),
+  }) : _key = SecretKey(secret),
+       _noAccountHash = hashPassword('no such account');
 
   final AccountStore accounts;
   final Duration ttl;
   final bool secureCookie;
+  final Clock clock;
   final SecretKey _key;
   final Future<String> _noAccountHash;
 
   Handler signedIn(Handler handler) => (Request request) async {
     final token = _tokenOf(request);
     if (token == null) return _unauthorized(_signInRequired);
-    final session = _verify(token);
+    final session = await _sessionOf(token);
     if (session == null) return _unauthorized(_sessionExpired);
     currentSession[request] = session;
     return handler(request);
@@ -45,7 +53,7 @@ final class SessionHandlers {
 
   Handler optionallySignedIn(Handler handler) => (Request request) async {
     final session = switch (_tokenOf(request)) {
-      final token? => _verify(token),
+      final token? => await _sessionOf(token),
       null => null,
     };
     if (session != null) currentSession[request] = session;
@@ -76,7 +84,21 @@ final class SessionHandlers {
     return json(200, SessionDto(user: session.user.toDto(), expiresAt: session.expiresAt).toJson());
   }
 
-  Future<Response> logOut(Request request) async =>
+  Future<Response> logOut(Request request) async => _signedOut();
+
+  Future<Response> deleteAccount(Request request) async {
+    final user = currentSession.get(request).user;
+    final body = AccountDeletionDto.fromJson(await readObject(request));
+    if (!AccessPolicy.canDeleteOwnAccount(user)) return problem(const NotAllowed());
+    final account = await accounts.accountOf(user.id);
+    if (account == null || !await verifyPassword(body.password, account.passwordHash)) {
+      return problemResponse(_wrongPassword);
+    }
+    await accounts.delete(user.id, at: clock.now());
+    return _signedOut();
+  }
+
+  Response _signedOut() =>
       Response.noContent(headers: Headers.build((headers) => headers.setCookie = _cookie('', maxAge: 0)));
 
   SetCookieHeader _cookie(String value, {required int maxAge}) => SetCookieHeader(
@@ -94,6 +116,13 @@ final class SessionHandlers {
     return response.copyWith(
       headers: response.headers.transform((headers) => headers['WWW-Authenticate'] = ['Bearer']),
     );
+  }
+
+  Future<Session?> _sessionOf(String token) async {
+    final verified = _verify(token);
+    if (verified == null) return null;
+    final user = await accounts.user(verified.user.id);
+    return user == null ? null : Session(user: user, expiresAt: verified.expiresAt);
   }
 
   Session? _verify(String token) {

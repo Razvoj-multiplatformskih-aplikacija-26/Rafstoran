@@ -363,4 +363,43 @@ void main() {
       start.add(const Duration(minutes: 5)),
     );
   });
+
+  test('a guest deletes the account: the old token stops working, the bookings stay without the guest', () async {
+    final token = await logIn('test14');
+    final upcoming = await reservationOf('test14', 'u-test-14');
+    final past = await pastConfirmedReservation('u-test-14', DateTime.now().toUtc().subtract(const Duration(days: 7)));
+    final waiter = as(await logIn('waiter1'));
+    Future<http.Response> deleteAccount(Map<String, String> headers, String password) => http.post(
+      base.replace(path: ApiPaths.accountDeletion),
+      headers: headers,
+      body: jsonEncode(AccountDeletionDto(password: password).toJson()),
+    );
+    Future<ReservationDto> asSeenByWaiter(String id) async => ReservationDto.fromJson(
+      jsonDecode((await http.get(base.replace(path: ApiPaths.reservation(id)), headers: waiter)).body)
+          as Map<String, Object?>,
+    );
+
+    final wrongPassword = await deleteAccount(as(token), 'not the password');
+    final staffAttempt = await deleteAccount(waiter, demoPassword);
+    final deleted = await deleteAccount(as(token), demoPassword);
+    final oldToken = await http.get(base.replace(path: ApiPaths.currentSession), headers: as(token));
+    final logInAgain = await http.post(
+      base.replace(path: ApiPaths.sessions),
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode(LoginDto(username: 'test14', password: demoPassword).toJson()),
+    );
+    final [upcomingNow, pastNow] = [await asSeenByWaiter(upcoming), await asSeenByWaiter(past)];
+    final account = await database.execute("SELECT name, login, password_hash FROM users WHERE id = 'u-test-14'");
+
+    expect([wrongPassword.statusCode, codeOf(wrongPassword)], [403, ErrorCodes.invalidCredentials]);
+    expect([staffAttempt.statusCode, codeOf(staffAttempt)], [403, ErrorCodes.notAllowed]);
+    expect(deleted.statusCode, 204);
+    expect([oldToken.statusCode, codeOf(oldToken)], [401, ErrorCodes.sessionExpired]);
+    expect(logInAgain.statusCode, 401);
+    expect(upcomingNow.guest.kind, GuestDto.deletedAccount);
+    expect(upcomingNow.status.kind, ReservationStatusDto.cancelled);
+    expect(pastNow.guest.kind, GuestDto.deletedAccount);
+    expect(pastNow.status.kind, ReservationStatusDto.confirmed);
+    expect(account.single, [null, null, null]);
+  });
 }
