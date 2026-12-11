@@ -4,8 +4,10 @@ import 'package:jaspr_router/jaspr_router.dart';
 
 import 'components/site_header.dart';
 import 'data/restaurant.dart';
+import 'pages/account_deletion_page.dart';
 import 'pages/home_page.dart';
 import 'pages/menu_page.dart';
+import 'pages/privacy_page.dart';
 import 'pages/slots_page.dart';
 
 class App extends StatelessComponent {
@@ -34,11 +36,28 @@ class App extends StatelessComponent {
             title: 'Slobodni termini · Rafstoran',
             builder: (context, state) => SlotsPage(serverAddress: sampleData ? null : serverAddress),
           ),
+          Route(
+            path: '/privatnost',
+            title: 'Pravila privatnosti · Rafstoran',
+            builder: (context, state) => const PrivacyPage(),
+          ),
+          Route(
+            path: '/brisanje-naloga',
+            title: 'Brisanje naloga · Rafstoran',
+            builder: (context, state) => const AccountDeletionPage(),
+          ),
         ],
       ),
     ]),
     footer(classes: 'site-footer', [
       p([.text('Rafstoran je primer sa predmeta Razvoj multiplatformskih aplikacija na RAF-u.')]),
+      nav(
+        attributes: {'aria-label': 'Podaci i nalog'},
+        [
+          a(href: '/privatnost', [.text('Pravila privatnosti')]),
+          a(href: '/brisanje-naloga', [.text('Brisanje naloga')]),
+        ],
+      ),
     ]),
   ]);
 
@@ -51,5 +70,7 @@ class App extends StatelessComponent {
       color: const Color.variable('--color-on-surface-variant'),
       fontSize: 0.875.rem,
     ),
+    css('.site-footer nav')
+        .styles(display: .flex, justifyContent: .center, gap: Gap.all(const Unit.variable('--space-lg'))),
   ];
 }

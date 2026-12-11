@@ -6,8 +6,10 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:jaspr/server.dart';
 import 'package:public_web/data/sample_restaurant.dart';
 import 'package:public_web/main.server.options.dart';
+import 'package:public_web/pages/account_deletion_page.dart';
 import 'package:public_web/pages/home_page.dart';
 import 'package:public_web/pages/menu_page.dart';
+import 'package:public_web/pages/privacy_page.dart';
 import 'package:public_web/pages/slots_page.dart';
 import 'package:public_web/styles/brand.dart';
 import 'package:test/test.dart';
@@ -51,5 +53,17 @@ void main() {
   test('brand colors come from design_tokens for the light and the dark scheme', () {
     expect(colorVariables(ColorTokens.light)['--color-primary'], '#2e6bb8');
     expect(colorVariables(ColorTokens.dark)['--color-surface'], '#14233b');
+  });
+
+  test('account deletion and privacy are plain pages a store reviewer can open without the app', () async {
+    final deletion = await html(const AccountDeletionPage());
+    final privacy = await html(const PrivacyPage());
+
+    expect(deletion, contains('<h1>Brisanje naloga</h1>'));
+    expect(deletion, contains('Obriši nalog'));
+    expect(deletion, contains('href="/privatnost"'));
+    expect(privacy, contains('Koje podatke čuvamo'));
+    expect(privacy, contains('href="/brisanje-naloga"'));
+    expect([deletion, privacy], everyElement(contains('<meta name="description"')));
   });
 }
