@@ -51,6 +51,7 @@ extension ReservationGuestMapping on ReservationGuest {
   GuestDto toDto() => switch (this) {
     AccountGuest(:final userId) => GuestDto(kind: GuestDto.account, id: userId.value),
     ContactGuest(:final name, :final phone) => GuestDto(kind: GuestDto.contact, name: name.text, phone: phone.value),
+    DeletedAccountGuest() => const GuestDto(kind: GuestDto.deletedAccount),
   };
 }
 
@@ -61,6 +62,7 @@ extension GuestDtoMapping on GuestDto {
       name: name ?? '',
       phone: phone ?? '',
     ),
+    GuestDto(kind: GuestDto.deletedAccount) => const Success(DeletedAccountGuest()),
     _ => throw FormatException('Unknown guest', kind),
   };
 }

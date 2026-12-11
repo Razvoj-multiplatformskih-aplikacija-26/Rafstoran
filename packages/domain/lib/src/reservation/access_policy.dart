@@ -12,8 +12,12 @@ abstract final class AccessPolicy {
     Role.guest => reservation.guest.isAccount(user.id),
   };
 
-  static bool canCreateReservation(User user, {required ReservationGuest guest}) =>
-      user.role.isStaff ? !guest.isAccount(user.id) : guest.isAccount(user.id);
+  static bool canCreateReservation(User user, {required ReservationGuest guest}) => switch (guest) {
+    DeletedAccountGuest() => false,
+    _ => user.role.isStaff ? !guest.isAccount(user.id) : guest.isAccount(user.id),
+  };
+
+  static bool canDeleteOwnAccount(User user) => user.role == Role.guest;
 
   static bool canHoldReservation(User user) => user.role == Role.guest;
 

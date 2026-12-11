@@ -245,7 +245,7 @@ class _ScheduleGridState extends State<ScheduleGrid> {
       columnMergeSpan: span,
       child: ReservationCell(
         reservation: reservation,
-        guestName: widget.schedule.guestNameOf(reservation),
+        guestName: widget.schedule.guestLabelOf(reservation),
         selected: reservation.id == widget.selectedId,
         focused: cursorInside,
         waiting: widget.pending.contains(reservation.id),

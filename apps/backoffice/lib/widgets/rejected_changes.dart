@@ -56,7 +56,7 @@ String rejectionMessage(RejectedChange change, DailySchedule schedule) {
   final reservation = schedule.reservations.where((r) => r.id == change.reservationId).firstOrNull;
   final which = reservation == null
       ? 'rezervacija za ${formatShortDate(change.day)}'
-      : '${formatTime(reservation.slot.start)} · ${schedule.guestNameOf(reservation) ?? 'Gost'}';
+      : '${formatTime(reservation.slot.start)} · ${schedule.guestLabelOf(reservation)}';
   String who(UserId id) => schedule.staff[id]?.name ?? 'drugo radno mesto';
   final reason = switch (change.reason) {
     InvalidTransition(from: Confirmed(:final confirmedBy, :final at)) =>

@@ -10,7 +10,7 @@ sealed class ReservationGuest {
 
   bool isAccount(UserId id) => switch (this) {
     AccountGuest(:final userId) => userId == id,
-    ContactGuest() => false,
+    ContactGuest() || DeletedAccountGuest() => false,
   };
 
   bool isSameGuestAs(ReservationGuest other) => switch ((this, other)) {
@@ -57,4 +57,18 @@ final class ContactGuest extends ReservationGuest {
 
   @override
   String toString() => 'ContactGuest(${name.text}, ${phone.value})';
+}
+
+@immutable
+final class DeletedAccountGuest extends ReservationGuest {
+  const DeletedAccountGuest();
+
+  @override
+  bool operator ==(Object other) => other is DeletedAccountGuest;
+
+  @override
+  int get hashCode => (DeletedAccountGuest).hashCode;
+
+  @override
+  String toString() => 'DeletedAccountGuest()';
 }

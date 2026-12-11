@@ -17,4 +17,11 @@ void main() {
     expect(AccessPolicy.canCancel(waiter, reservation, now: oneHourBefore), isFalse);
     expect(AccessPolicy.canCancel(manager, reservation, now: oneHourBefore), isTrue);
   });
+
+  test('only a guest deletes their own account, and nobody books for a deleted account', () {
+    expect(AccessPolicy.canDeleteOwnAccount(guest), isTrue);
+    expect(AccessPolicy.canDeleteOwnAccount(waiter), isFalse);
+    expect(AccessPolicy.canCreateReservation(waiter, guest: const DeletedAccountGuest()), isFalse);
+    expect(AccessPolicy.canCreateReservation(guest, guest: const DeletedAccountGuest()), isFalse);
+  });
 }

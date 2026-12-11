@@ -71,7 +71,7 @@ class _ScheduleListState extends State<ScheduleList> {
             for (final reservation in entry.value) ...[
               _ReservationTile(
                 reservation: reservation,
-                guestName: schedule.guestNameOf(reservation),
+                guestName: schedule.guestLabelOf(reservation),
                 table: schedule.tables.where((t) => t.id == reservation.tableId).firstOrNull,
                 selected: reservation.id == widget.selectedId,
                 waiting: widget.pending.contains(reservation.id),

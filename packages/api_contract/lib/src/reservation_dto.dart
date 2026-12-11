@@ -35,6 +35,7 @@ final class GuestDto {
 
   static const account = 'account';
   static const contact = 'contact';
+  static const deletedAccount = 'deleted-account';
 
   final String kind;
   final String? id;

@@ -28,6 +28,15 @@ void main() {
       final sent = reservation.copyWith(status: status);
       expect(ReservationDto.fromJson(overTheWire(sent.toDto().toJson())).toDomain(), sent);
     }
+    final anonymized = Reservation(
+      id: const ReservationId('r-2'),
+      guest: const DeletedAccountGuest(),
+      slot: TimeSlot.existing(start),
+      partySize: PartySize.parse(2).valueOrNull!,
+      createdAt: DateTime.utc(2026, 10, 28, 9, 15),
+      status: Cancelled(reason: 'Nalog je obrisan.', cancelledBy: const UserId('u-1'), at: DateTime.utc(2026, 10, 29)),
+    );
+    expect(ReservationDto.fromJson(overTheWire(anonymized.toDto().toJson())).toDomain(), anonymized);
   });
 
   test('every domain error has a code and comes back as the same error', () {
