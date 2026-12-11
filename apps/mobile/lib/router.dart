@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import 'dependencies.dart';
 import 'models/slot_selection.dart';
+import 'screens/account_screen.dart';
 import 'screens/home_shell.dart';
 import 'screens/my_reservations_screen.dart';
 import 'screens/reservation_detail_screen.dart';
@@ -21,6 +22,14 @@ GoRouter createRouter() {
     initialLocation: '/',
     routes: [
       GoRoute(path: '/login', builder: (context, state) => const SignInScreen()),
+      GoRoute(
+        path: '/account',
+        redirect: (context, state) => context.read<SessionBloc>().state is SignedIn ? null : '/reservations',
+        builder: (context, state) => BlocProvider(
+          create: (context) => AccountDeletionBloc(deleteAccount: context.read<AppDependencies>().deleteAccount),
+          child: const AccountScreen(),
+        ),
+      ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => HomeShell(shell: shell),
         branches: [

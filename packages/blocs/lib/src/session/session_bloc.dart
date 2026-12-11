@@ -22,6 +22,7 @@ final class SessionBloc extends Bloc<SessionEvent, SessionState> {
     on<SessionExpired>((event, emit) {
       if (state is SignedIn) emit(const SignedOut(reason: SignOutReason.expired));
     });
+    on<SessionAccountDeleted>((event, emit) => emit(const SignedOut(reason: SignOutReason.accountDeleted)));
     _expirations = expirations.listen((_) => add(const SessionExpired()));
   }
 

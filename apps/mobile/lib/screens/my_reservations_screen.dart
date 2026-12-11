@@ -32,12 +32,18 @@ class MyReservationsScreen extends StatelessWidget {
       appBar: AppBar(
         title: const Text('Moje rezervacije'),
         actions: [
-          if (context.watch<SessionBloc>().state is SignedIn)
+          if (context.watch<SessionBloc>().state is SignedIn) ...[
+            IconButton(
+              tooltip: 'Nalog',
+              icon: const Icon(Icons.manage_accounts_outlined),
+              onPressed: () => context.push('/account'),
+            ),
             IconButton(
               tooltip: 'Odjavi se',
               icon: const Icon(Icons.logout),
               onPressed: () => context.read<SessionBloc>().add(const SessionLogOutRequested()),
             ),
+          ],
         ],
       ),
       body: BlocConsumer<MyReservationsBloc, MyReservationsState>(

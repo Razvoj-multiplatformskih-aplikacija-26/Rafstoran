@@ -1,7 +1,7 @@
 import 'package:domain/domain.dart';
 import 'package:use_cases/use_cases.dart';
 
-final class FakeSessions implements SessionRepository {
+final class FakeSessions implements SessionRepository, AccountRepository {
   FakeSessions(this._user, {bool signedIn = true}) : _current = signedIn ? _user : null;
 
   final User _user;
@@ -16,6 +16,12 @@ final class FakeSessions implements SessionRepository {
 
   @override
   Future<void> logOut() async => _current = null;
+
+  @override
+  Future<AccountDeletion> deleteAccount({required String password}) async {
+    _current = null;
+    return AccountDeletion.deleted;
+  }
 
   @override
   Stream<void> get expirations => const Stream.empty();
