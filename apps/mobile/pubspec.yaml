@@ -35,6 +35,8 @@ dev_dependencies:
   flutter_native_splash: 2.4.8
   flutter_test:
     sdk: flutter
+  integration_test:
+    sdk: flutter
 
 flutter:
   uses-material-design: true
