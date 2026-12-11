@@ -33,9 +33,11 @@ void main() {
         clock: clock,
       );
     },
-    act: (bloc) => bloc
-      ..add(const MyReservationsGuestChanged(guest))
-      ..add(const ReservationCancellationRequested(ReservationId('r-1'), reason: 'Promena plana.')),
+    act: (bloc) async {
+      bloc.add(const MyReservationsGuestChanged(guest));
+      await bloc.stream.firstWhere((state) => state is MyReservationsLoaded);
+      bloc.add(const ReservationCancellationRequested(ReservationId('r-1'), reason: 'Promena plana.'));
+    },
     skip: 2,
     expect: () => [
       isA<MyReservationsLoaded>().having((s) => s.cancellingId, 'cancelling', const ReservationId('r-1')),
