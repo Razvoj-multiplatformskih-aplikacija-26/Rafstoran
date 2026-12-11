@@ -2,8 +2,10 @@ name: CI
 
 on:
   push:
-    branches: [main]
   pull_request:
+
+env:
+  FLUTTER_VERSION: 3.47.6
 
 jobs:
   shared-packages:
@@ -14,7 +16,7 @@ jobs:
 
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: 3.47.6
+          flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
 
@@ -27,17 +29,128 @@ jobs:
       - name: Analyze
         run: flutter analyze
 
-      - name: Test shared packages and plugins
+      - name: Test shared packages on the VM, with dart2js and with dart2wasm
         run: |
           for package in packages/*/ plugins/*/; do
             echo "::group::${package}"
             if grep -q "sdk: flutter" "${package}pubspec.yaml"; then
               (cd "${package}" && flutter test)
             else
-              (cd "${package}" && dart test -p vm,chrome)
+              (cd "${package}" && dart test -p vm,chrome && dart test -p chrome -c dart2wasm)
             fi
             echo "::endgroup::"
           done
+
+  server:
+    name: Server with PostgreSQL
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Resolve the workspace
+        run: flutter pub get
+
+      - name: Start PostgreSQL with the example settings
+        run: |
+          cp .env.example .env
+          docker compose up -d --wait db
+
+      - name: Test the server against the database
+        working-directory: apps/server
+        run: dart test
+
+  apps:
+    name: Apps on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install unzip, which the Flutter setup needs on Windows
+        if: runner.os == 'Windows'
+        run: choco install unzip --no-progress -y
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Resolve the workspace
+        run: flutter pub get
+
+      - name: Widget tests of the mobile app
+        working-directory: apps/mobile
+        run: flutter test
+
+      - name: Widget tests of the backoffice
+        working-directory: apps/backoffice
+        run: flutter test
+
+      - name: Cache Gradle downloads
+        if: runner.os == 'Linux'
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Build the Android app
+        if: runner.os == 'Linux'
+        working-directory: apps/mobile
+        run: flutter build apk --debug
+
+      - name: Build the backoffice for the web
+        if: runner.os == 'Linux'
+        working-directory: apps/backoffice
+        run: flutter build web
+
+      - name: Build the backoffice for Windows
+        if: runner.os == 'Windows'
+        working-directory: apps/backoffice
+        run: flutter build windows
+
+      - name: Build the backoffice for macOS
+        if: runner.os == 'macOS'
+        working-directory: apps/backoffice
+        run: flutter build macos
+
+  android-integration:
+    name: Integration test on an Android emulator
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Resolve the workspace
+        run: flutter pub get
+
+      - name: Cache Gradle downloads
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Let the emulator use KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          working-directory: apps/mobile
+          script: flutter test integration_test/guest_flow_test.dart
 
   public-web:
     name: Public web
@@ -47,7 +160,7 @@ jobs:
 
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: 3.47.6
+          flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
 
