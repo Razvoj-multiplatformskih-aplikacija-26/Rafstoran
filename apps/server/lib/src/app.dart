@@ -18,6 +18,7 @@ Handler buildHandler(
   final router = RelicRouter()
     ..get(ApiPaths.health, (request) => Response.ok(body: Body.fromString('ok')))
     ..get(ApiPaths.openingHours, handlers.openingHours)
+    ..get(ApiPaths.menu, handlers.menu)
     ..get(ApiPaths.slots, sessions.optionallySignedIn(handlers.slots))
     ..post(ApiPaths.sessions, sessions.logIn)
     ..get(ApiPaths.currentSession, signedIn(sessions.current))

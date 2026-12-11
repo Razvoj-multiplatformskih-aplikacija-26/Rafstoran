@@ -1,4 +1,5 @@
 export 'src/api_client.dart';
+export 'src/http_menu_catalog.dart';
 export 'src/http_reservation_repository.dart';
 export 'src/http_schedule_repository.dart';
 export 'src/http_session_repository.dart';

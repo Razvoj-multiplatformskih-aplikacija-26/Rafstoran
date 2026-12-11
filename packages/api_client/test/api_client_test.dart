@@ -129,4 +129,24 @@ void main() {
 
     expect(result, isA<Success<Reservation>>().having((s) => s.value.status, 'status', confirmed.status));
   });
+
+  test('the menu is read without signing in', () async {
+    final server = MockClient((request) async {
+      expect(request.url.path, ApiPaths.menu);
+      expect(request.headers.containsKey('Authorization'), isFalse);
+      const item = MenuItemDto(id: 'm-11', name: 'Domaća limunada', description: '', category: 'drinks', price: 290);
+      return http.Response.bytes(utf8.encode(jsonEncode([item.toJson()])), 200);
+    });
+    final api = ApiClient(
+      baseUri: Uri.parse('http://localhost:8080'),
+      appVersion: 'test/1.0.0',
+      httpClient: server,
+      keepsSessionInCookie: false,
+    );
+
+    final menu = await HttpMenuCatalog(api).menu();
+
+    expect(menu.single.name, 'Domaća limunada');
+    expect(menu.single.category, MenuCategory.drinks);
+  });
 }

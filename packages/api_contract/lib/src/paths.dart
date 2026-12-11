@@ -1,6 +1,7 @@
 abstract final class ApiPaths {
   static const health = '/health';
   static const openingHours = '/api/v1/opening-hours';
+  static const menu = '/api/v1/menu';
   static const slots = '/api/v1/slots';
   static const reservations = '/api/v1/reservations';
   static const schedule = '/api/v1/schedule';

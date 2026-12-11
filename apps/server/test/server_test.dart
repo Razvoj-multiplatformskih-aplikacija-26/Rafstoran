@@ -162,6 +162,19 @@ void main() {
     await database.close();
   });
 
+  test('the menu is public and comes in the order the restaurant set', () async {
+    final answer = await http.get(base.replace(path: ApiPaths.menu));
+    final menu = [
+      for (final item in jsonDecode(answer.body) as List<Object?>)
+        MenuItemDto.fromJson(item! as Map<String, Object?>).toDomain(),
+    ];
+
+    expect(answer.statusCode, 200);
+    expect(menu.first.category, MenuCategory.starters);
+    expect(menu.last.category, MenuCategory.drinks);
+    expect(menuByCategory(menu), hasLength(MenuCategory.values.length));
+  });
+
   test('two guests at the same moment for the last table: the database lets exactly one in', () async {
     final start = await slotWithOneTableForTen();
     final first = await logIn('test1');

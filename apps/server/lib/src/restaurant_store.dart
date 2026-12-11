@@ -25,6 +25,22 @@ final class RestaurantStore {
     });
   }
 
+  Future<List<MenuItem>> menu() async {
+    final rows = await _database.execute(
+      'SELECT id, name, description, category, price_rsd FROM menu_items ORDER BY position',
+    );
+    return [
+      for (final row in rows)
+        MenuItem(
+          id: MenuItemId(row[0]! as String),
+          name: row[1]! as String,
+          description: row[2]! as String,
+          category: MenuCategory.values.byName(row[3]! as String),
+          priceInDinars: row[4]! as int,
+        ),
+    ];
+  }
+
   Future<List<DiningTable>> tables() async {
     final rows = await _database.execute('SELECT id, label, capacity, area FROM dining_tables ORDER BY label');
     return [

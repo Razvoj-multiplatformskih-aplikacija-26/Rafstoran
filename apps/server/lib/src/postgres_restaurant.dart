@@ -5,7 +5,7 @@ import 'package:use_cases/use_cases.dart';
 
 import 'restaurant_store.dart';
 
-final class PostgresRestaurant implements ReservationRepository, SlotRepository, ScheduleRepository {
+final class PostgresRestaurant implements ReservationRepository, SlotRepository, ScheduleRepository, MenuCatalog {
   PostgresRestaurant(this._store, {required this.clock});
 
   final RestaurantStore _store;
@@ -13,6 +13,9 @@ final class PostgresRestaurant implements ReservationRepository, SlotRepository,
 
   @override
   Future<OpeningHours> openingHours() => _store.openingHours();
+
+  @override
+  Future<List<MenuItem>> menu() => _store.menu();
 
   @override
   Future<List<SlotAvailability>> availableSlots({required DateTime localDay, required PartySize partySize}) async {

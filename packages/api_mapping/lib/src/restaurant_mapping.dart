@@ -27,6 +27,21 @@ extension OpeningHoursDtoMapping on OpeningHoursDto {
   }, timeZone: timeZone);
 }
 
+extension MenuItemMapping on MenuItem {
+  MenuItemDto toDto() =>
+      MenuItemDto(id: id.value, name: name, description: description, category: category.name, price: priceInDinars);
+}
+
+extension MenuItemDtoMapping on MenuItemDto {
+  MenuItem toDomain() => MenuItem(
+    id: MenuItemId(id),
+    name: name,
+    description: description,
+    category: MenuCategory.values.byName(category),
+    priceInDinars: price,
+  );
+}
+
 extension SlotAvailabilityMapping on SlotAvailability {
   SlotDto toDto() => SlotDto(start: slot.start, freeTables: freeTables);
 }

@@ -9,6 +9,7 @@ export 'src/get_daily_schedule.dart';
 export 'src/get_my_reservations.dart';
 export 'src/online_schedule_feed.dart';
 export 'src/pin_reservation_shortcut.dart';
+export 'src/ports/menu_catalog.dart';
 export 'src/ports/reservation_repository.dart';
 export 'src/ports/reservation_shortcuts.dart';
 export 'src/ports/schedule_feed.dart';

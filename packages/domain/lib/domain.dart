@@ -13,6 +13,7 @@ export 'src/reservation/reservation_status.dart';
 export 'src/reservation/transitions.dart';
 export 'src/restaurant/dining_table.dart';
 export 'src/restaurant/local_time.dart';
+export 'src/restaurant/menu.dart';
 export 'src/restaurant/opening_hours.dart';
 export 'src/restaurant/time_slot.dart';
 export 'src/result.dart';

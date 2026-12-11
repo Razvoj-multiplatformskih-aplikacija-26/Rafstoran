@@ -61,4 +61,19 @@ void main() {
       expect(problem.toDomainError(), error, reason: problem.code);
     }
   });
+
+  test('a menu item keeps its category and price over the wire', () {
+    const item = MenuItem(
+      id: MenuItemId('m-01'),
+      name: 'Proja sa kajmakom',
+      description: 'Kukuruzna proja, mladi kajmak i ajvar.',
+      category: MenuCategory.starters,
+      priceInDinars: 420,
+    );
+
+    final back = MenuItemDto.fromJson(overTheWire(item.toDto().toJson())).toDomain();
+
+    expect(back, item);
+    expect((back.category, back.priceInDinars), (MenuCategory.starters, 420));
+  });
 }

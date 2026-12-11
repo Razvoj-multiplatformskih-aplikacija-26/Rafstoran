@@ -29,6 +29,9 @@ final class RestaurantHandlers {
 
   Future<Response> openingHours(Request request) async => json(200, (await restaurant.openingHours()).toDto().toJson());
 
+  Future<Response> menu(Request request) async =>
+      json(200, [for (final item in await restaurant.menu()) item.toDto().toJson()]);
+
   Future<Response> slots(Request request) async {
     final actor = currentSession[request]?.user;
     final day = dayFromJson(_query(request, ApiQuery.day));

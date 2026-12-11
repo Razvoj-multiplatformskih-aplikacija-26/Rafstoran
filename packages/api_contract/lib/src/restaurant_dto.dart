@@ -49,6 +49,38 @@ final class OpeningHoursDto {
   );
 }
 
+final class MenuItemDto {
+  const MenuItemDto({
+    required this.id,
+    required this.name,
+    required this.description,
+    required this.category,
+    required this.price,
+  });
+
+  final String id;
+  final String name;
+  final String description;
+  final String category;
+  final int price;
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'name': name,
+    'description': description,
+    'category': category,
+    'price': price,
+  };
+
+  factory MenuItemDto.fromJson(Map<String, Object?> json) => MenuItemDto(
+    id: jsonString(json, 'id'),
+    name: jsonString(json, 'name'),
+    description: jsonString(json, 'description'),
+    category: jsonString(json, 'category'),
+    price: jsonInt(json, 'price'),
+  );
+}
+
 final class SlotDto {
   const SlotDto({required this.start, required this.freeTables});
 
