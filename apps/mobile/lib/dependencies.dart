@@ -12,6 +12,7 @@ final class AppDependencies {
     required ReservationRepository reservations,
     required SlotRepository slots,
     required SessionRepository sessions,
+    required AccountRepository accounts,
     required ReservationShortcuts shortcuts,
     this.fakeRestaurant,
   }) : getAvailableSlots = GetAvailableSlots(slots: slots, clock: clock),
@@ -21,6 +22,7 @@ final class AppDependencies {
        logIn = LogIn(sessions: sessions),
        restoreSession = RestoreSession(sessions: sessions),
        logOut = LogOut(sessions: sessions),
+       deleteAccount = DeleteAccount(accounts: accounts),
        pinReservationShortcut = PinReservationShortcut(shortcuts: shortcuts, clock: clock),
        sessionExpirations = sessions.expirations;
 
@@ -35,6 +37,7 @@ final class AppDependencies {
       reservations: HttpReservationRepository(api),
       slots: HttpSlotRepository(api),
       sessions: HttpSessionRepository(api),
+      accounts: HttpAccountRepository(api),
       shortcuts: HomeScreenReservationShortcuts(),
     );
   }
@@ -46,11 +49,13 @@ final class AppDependencies {
     ReservationShortcuts? shortcuts,
   }) {
     final restaurant = latency == null ? FakeRestaurant(clock: clock) : FakeRestaurant(clock: clock, latency: latency);
+    final sessions = FakeSessions(guest, signedIn: signedIn);
     return AppDependencies(
       clock: clock,
       reservations: restaurant,
       slots: restaurant,
-      sessions: FakeSessions(guest, signedIn: signedIn),
+      sessions: sessions,
+      accounts: sessions,
       shortcuts: shortcuts ?? HomeScreenReservationShortcuts(),
       fakeRestaurant: restaurant,
     );
@@ -68,6 +73,7 @@ final class AppDependencies {
   final LogIn logIn;
   final RestoreSession restoreSession;
   final LogOut logOut;
+  final DeleteAccount deleteAccount;
   final PinReservationShortcut pinReservationShortcut;
   final Stream<void> sessionExpirations;
   final FakeRestaurant? fakeRestaurant;

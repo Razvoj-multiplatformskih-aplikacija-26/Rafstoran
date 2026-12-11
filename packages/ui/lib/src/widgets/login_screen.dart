@@ -80,6 +80,7 @@ class _LoginFormState extends State<_LoginForm> {
         SignOutReason.roleNotAllowed => widget.roleNotAllowedMessage,
         SignOutReason.expired => sessionExpiredMessage,
         SignOutReason.unreachable => serverUnreachableMessage,
+        SignOutReason.accountDeleted => accountDeletedMessage,
         SignOutReason.loggedOut || null => null,
       },
     };

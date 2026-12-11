@@ -21,3 +21,7 @@ final class SessionLogOutRequested extends SessionEvent {
 final class SessionExpired extends SessionEvent {
   const SessionExpired();
 }
+
+final class SessionAccountDeleted extends SessionEvent {
+  const SessionAccountDeleted();
+}

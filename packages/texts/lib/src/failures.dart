@@ -3,6 +3,7 @@ import 'package:use_cases/use_cases.dart';
 
 const serverUnreachableMessage = 'Nema veze sa serverom.';
 const sessionExpiredMessage = 'Prijava je istekla. Prijavite se ponovo.';
+const accountDeletedMessage = 'Nalog je obrisan.';
 
 String failureMessage(Object? cause) => switch (cause) {
   RepositoryException(failure: RepositoryFailure.unreachable) => serverUnreachableMessage,
