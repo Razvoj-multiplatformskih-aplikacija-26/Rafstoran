@@ -23,6 +23,7 @@ Handler buildHandler(
     ..post(ApiPaths.sessions, sessions.logIn)
     ..get(ApiPaths.currentSession, signedIn(sessions.current))
     ..delete(ApiPaths.currentSession, signedIn(sessions.logOut))
+    ..post(ApiPaths.accountDeletion, signedIn(sessions.deleteAccount))
     ..get(ApiPaths.schedule, signedIn(handlers.schedule))
     ..get(ApiPaths.reservationsOfGuest(':guestId'), signedIn(handlers.reservationsOfGuest))
     ..get(ApiPaths.reservation(':id'), signedIn(handlers.find))
