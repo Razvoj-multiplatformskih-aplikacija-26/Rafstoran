@@ -1,0 +1,35 @@
+name: public_web
+description: Rafstoran public pages, pre-rendered with Jaspr, with an island for picking a time.
+publish_to: none
+version: 0.1.0
+
+environment:
+  sdk: ^3.13.0
+resolution: workspace
+
+dependencies:
+  api_client:
+    path: ../../packages/api_client
+  blocs:
+    path: ../../packages/blocs
+  design_tokens:
+    path: ../../packages/design_tokens
+  domain:
+    path: ../../packages/domain
+  intl: 0.20.3
+  jaspr: 0.23.5
+  jaspr_router: 0.9.0
+  texts:
+    path: ../../packages/texts
+  use_cases:
+    path: ../../packages/use_cases
+
+dev_dependencies:
+  build_runner: 2.15.1
+  build_web_compilers: 4.8.5
+  jaspr_builder: 0.23.5
+  test: 1.31.1
+
+jaspr:
+  mode: static
+  port: 8084

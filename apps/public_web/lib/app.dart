@@ -1,0 +1,55 @@
+import 'package:jaspr/dom.dart';
+import 'package:jaspr/jaspr.dart';
+import 'package:jaspr_router/jaspr_router.dart';
+
+import 'components/site_header.dart';
+import 'data/restaurant.dart';
+import 'pages/home_page.dart';
+import 'pages/menu_page.dart';
+import 'pages/slots_page.dart';
+
+class App extends StatelessComponent {
+  const App({required this.restaurant, super.key});
+
+  final Restaurant restaurant;
+
+  @override
+  Component build(BuildContext context) => .fragment([
+    const SiteHeader(),
+    main_([
+      Router(
+        routes: [
+          Route(
+            path: '/',
+            title: 'Rafstoran',
+            builder: (context, state) => HomePage(openingHours: restaurant.openingHours),
+          ),
+          Route(
+            path: '/meni',
+            title: 'Jelovnik · Rafstoran',
+            builder: (context, state) => MenuPage(menu: restaurant.menu),
+          ),
+          Route(
+            path: '/termini',
+            title: 'Slobodni termini · Rafstoran',
+            builder: (context, state) => SlotsPage(serverAddress: sampleData ? null : serverAddress),
+          ),
+        ],
+      ),
+    ]),
+    footer(classes: 'site-footer', [
+      p([.text('Rafstoran je primer sa predmeta Razvoj multiplatformskih aplikacija na RAF-u.')]),
+    ]),
+  ]);
+
+  @css
+  static List<StyleRule> get styles => [
+    css('.site-footer').styles(
+      padding: .all(const Unit.variable('--space-lg')),
+      margin: .only(top: const Unit.variable('--space-huge')),
+      textAlign: .center,
+      color: const Color.variable('--color-on-surface-variant'),
+      fontSize: 0.875.rem,
+    ),
+  ];
+}

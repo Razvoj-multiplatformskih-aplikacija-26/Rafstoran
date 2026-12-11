@@ -10,6 +10,7 @@ workspace:
   - apps/backoffice
   - apps/console
   - apps/server
+  - apps/public_web
   - packages/domain
   - packages/use_cases
   - packages/blocs
