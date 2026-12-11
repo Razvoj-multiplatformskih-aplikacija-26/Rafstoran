@@ -44,6 +44,7 @@ final class DailySchedule {
   String? guestNameOf(Reservation reservation) => switch (reservation.guest) {
     AccountGuest(:final userId) => guests[userId]?.name,
     ContactGuest(:final name) => name.text,
+    DeletedAccountGuest() => null,
   };
 
   User? enteredByOf(Reservation reservation) => staff[reservation.enteredBy];

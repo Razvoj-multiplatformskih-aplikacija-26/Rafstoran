@@ -56,7 +56,7 @@ final class RestaurantStore {
 
   Future<User?> user(UserId id) async {
     final rows = await _database.execute(
-      Sql.named('SELECT id, name, role FROM users WHERE id = @id'),
+      Sql.named('SELECT id, name, role FROM users WHERE id = @id AND deleted_at IS NULL'),
       parameters: {'id': id.value},
     );
     return rows.isEmpty ? null : _user(rows.single);
@@ -64,7 +64,7 @@ final class RestaurantStore {
 
   Future<List<User>> users(Iterable<UserId> ids) async {
     final rows = await _database.execute(
-      Sql.named('SELECT id, name, role FROM users WHERE id = ANY(@ids)'),
+      Sql.named('SELECT id, name, role FROM users WHERE id = ANY(@ids) AND deleted_at IS NULL'),
       parameters: {
         'ids': TypedValue(Type.textArray, [for (final id in ids) id.value]),
       },
@@ -117,15 +117,15 @@ final class RestaurantStore {
       parameters: {
         'guest': switch (guest) {
           AccountGuest(:final userId) => userId.value,
-          ContactGuest() => null,
+          ContactGuest() || DeletedAccountGuest() => null,
         },
         'guestName': switch (guest) {
           ContactGuest(:final name) => name.text,
-          AccountGuest() => null,
+          AccountGuest() || DeletedAccountGuest() => null,
         },
         'guestPhone': switch (guest) {
           ContactGuest(:final phone) => phone.value,
-          AccountGuest() => null,
+          AccountGuest() || DeletedAccountGuest() => null,
         },
         'table': tableId.value,
         'starts': slot.start,
@@ -177,7 +177,8 @@ final class RestaurantStore {
     final rows = await _database.execute(
       Sql.named('''
         SELECT id::text, guest_id, guest_name, guest_phone, table_id, starts_at, party_size, note, status, status_by, status_at,
-               cancel_reason, created_at, entered_by
+               cancel_reason, created_at, entered_by,
+               (SELECT deleted_at FROM users WHERE users.id = reservations.guest_id) AS guest_deleted_at
         FROM reservations
         WHERE $where
         ORDER BY starts_at
@@ -195,8 +196,9 @@ User _user(ResultRow row) =>
 
 Reservation _reservation(Map<String, dynamic> row) => Reservation(
   id: ReservationId(row['id'] as String),
-  guest: switch (row['guest_id']) {
-    final String id => AccountGuest(UserId(id)),
+  guest: switch ((row['guest_id'], row['guest_deleted_at'])) {
+    (String(), DateTime()) => const DeletedAccountGuest(),
+    (final String id, _) => AccountGuest(UserId(id)),
     _ => ContactGuest.parse(name: row['guest_name'] as String, phone: row['guest_phone'] as String).valueOrNull!,
   },
   tableId: DiningTableId(row['table_id'] as String),

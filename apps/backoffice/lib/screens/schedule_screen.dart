@@ -269,7 +269,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
       if (state is DailyScheduleLoaded)
         for (final reservation in state.schedule.activeReservations)
           PaletteCommand(
-            label: '${formatTime(reservation.slot.start)} · ${state.schedule.guestNameOf(reservation) ?? 'Gost'}',
+            label: '${formatTime(reservation.slot.start)} · ${state.schedule.guestLabelOf(reservation)}',
             detail: '${peopleLabel(reservation.partySize.value)} · ${reservation.status.label}',
             icon: Icons.table_restaurant_outlined,
             run: () => _select(reservation),
@@ -551,7 +551,7 @@ class _LoadedBody extends StatelessWidget {
           height: MediaQuery.sizeOf(sheetContext).height * 0.7,
           child: ReservationDetailPanel(
             reservation: selected,
-            guestName: schedule.guestNameOf(selected),
+            guestName: schedule.guestLabelOf(selected),
             enteredBy: schedule.enteredByOf(selected),
             table: schedule.tables.where((t) => t.id == selected.tableId).firstOrNull,
             onConfirm: actions.contains(ScheduleAction.confirm) ? () => close(onConfirm) : null,
@@ -633,7 +633,7 @@ class _LoadedBody extends StatelessWidget {
                       width: 340,
                       child: ReservationDetailPanel(
                         reservation: selected,
-                        guestName: schedule.guestNameOf(selected),
+                        guestName: schedule.guestLabelOf(selected),
                         enteredBy: schedule.enteredByOf(selected),
                         table: schedule.tables.where((t) => t.id == selected.tableId).firstOrNull,
                         busy: state.isBusy,

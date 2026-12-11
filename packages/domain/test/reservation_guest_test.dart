@@ -21,4 +21,11 @@ void main() {
       const Failure<ContactGuest>(InvalidPhoneNumber(min: 6, max: 15)),
     );
   });
+
+  test('a reservation kept after its guest deleted the account belongs to nobody', () {
+    const deleted = DeletedAccountGuest();
+    expect(deleted.isAccount(const UserId('u-guest')), isFalse);
+    expect(deleted.isSameGuestAs(const DeletedAccountGuest()), isFalse);
+    expect(deleted, const DeletedAccountGuest());
+  });
 }

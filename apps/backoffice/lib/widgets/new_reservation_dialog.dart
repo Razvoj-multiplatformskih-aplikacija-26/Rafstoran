@@ -44,7 +44,7 @@ class _NewReservationDialog extends StatelessWidget {
   final CreateReservation createReservation;
 
   String _guestLabel(NewReservationConfirming entry) => switch (entry.guest) {
-    AccountGuest() => entry.name,
+    AccountGuest() || DeletedAccountGuest() => entry.name,
     ContactGuest(:final name, :final phone) => '${name.text}, ${phone.value}',
   };
 
