@@ -35,4 +35,12 @@ void main() {
     );
     expect(const SlotInPast().message, 'Termin je prošao.');
   });
+
+  test('menu texts: categories, prices with a thousands dot, weekdays from Monday', () {
+    expect(MenuCategory.mains.label, 'Glavna jela');
+    expect(priceLabel(1290), '1.290 din.');
+    expect(priceLabel(180), '180 din.');
+    expect(weekdayName(DateTime.monday), 'Ponedeljak');
+    expect(weekdayName(DateTime.sunday), 'Nedelja');
+  });
 }

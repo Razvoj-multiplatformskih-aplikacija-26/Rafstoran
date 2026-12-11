@@ -27,6 +27,8 @@ final _shortWeekday = DateFormat('EEE', serbianLatin);
 final _dayOfMonth = DateFormat('d.', serbianLatin);
 final _time = DateFormat('HH:mm', serbianLatin);
 final _shortDate = DateFormat('EEE, d. MMM', serbianLatin);
+final _weekday = DateFormat('EEEE', serbianLatin);
+final _dinars = NumberFormat.decimalPattern(serbianLatin);
 
 String formatLongDate(DateTime localDate) => _longDate.format(localDate);
 
@@ -41,5 +43,9 @@ String formatTime(DateTime instant) => _time.format(restaurantTime(instant));
 String formatInstantDate(DateTime instant) => _longDate.format(restaurantTime(instant));
 
 String formatDateAndTime(DateTime instant) => '${formatInstantDate(instant)} u ${formatTime(instant)}';
+
+String weekdayName(int weekday) => capitalize(_weekday.format(DateTime(2026, 1, 4 + weekday)));
+
+String priceLabel(int dinars) => '${_dinars.format(dinars)} din.';
 
 String capitalize(String text) => text.isEmpty ? text : text[0].toUpperCase() + text.substring(1);
