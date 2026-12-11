@@ -89,11 +89,11 @@ Future<void> seedDemoData(Pool<void> database, {required DateTime now, required 
 }
 
 Future<List<User>> _usersWithoutAccount(Session database) async {
-  final rows = await database.execute('SELECT id FROM users WHERE login IS NOT NULL');
-  final withAccount = {for (final row in rows) row[0]! as String};
+  final rows = await database.execute('SELECT id FROM users WHERE login IS NOT NULL OR deleted_at IS NOT NULL');
+  final settled = {for (final row in rows) row[0]! as String};
   return [
     for (final user in [_guest, _waiter, _manager, ..._otherGuests])
-      if (_logins.containsKey(user.id.value) && !withAccount.contains(user.id.value)) user,
+      if (_logins.containsKey(user.id.value) && !settled.contains(user.id.value)) user,
   ];
 }
 

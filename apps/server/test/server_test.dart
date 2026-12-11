@@ -402,4 +402,22 @@ void main() {
     expect(pastNow.status.kind, ReservationStatusDto.confirmed);
     expect(account.single, [null, null, null]);
   });
+
+  test('a deleted demo account stays deleted when the server starts again', () async {
+    final deleted = await http.post(
+      base.replace(path: ApiPaths.accountDeletion),
+      headers: as(await logIn('guest2')),
+      body: jsonEncode(AccountDeletionDto(password: demoPassword).toJson()),
+    );
+
+    await seedDemoData(database, now: DateTime.now(), demoPassword: demoPassword);
+    final logInAgain = await http.post(
+      base.replace(path: ApiPaths.sessions),
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode(LoginDto(username: 'guest2', password: demoPassword).toJson()),
+    );
+
+    expect(deleted.statusCode, 204);
+    expect(logInAgain.statusCode, 401);
+  });
 }
