@@ -38,3 +38,32 @@ jobs:
             fi
             echo "::endgroup::"
           done
+
+  public-web:
+    name: Public web
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.47.6
+          channel: stable
+          cache: true
+
+      - name: Resolve the workspace
+        run: flutter pub get
+
+      - name: Install the Jaspr command line
+        run: dart pub global activate jaspr_cli 0.23.5
+
+      - name: Test the pages
+        working-directory: apps/public_web
+        run: dart test
+
+      - name: Build the static pages with sample data
+        working-directory: apps/public_web
+        run: dart pub global run jaspr_cli:jaspr build --dart-define=FAKE_DATA=true
+
+      - name: Check that every page has its text, title and description
+        run: apps/public_web/tool/check_pages.sh
