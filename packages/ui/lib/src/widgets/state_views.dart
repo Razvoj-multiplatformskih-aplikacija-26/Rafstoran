@@ -1,8 +1,8 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:texts/texts.dart';
 
-import '../text/failures.dart';
 import 'illustrations.dart';
 
 class Skeleton extends StatefulWidget {

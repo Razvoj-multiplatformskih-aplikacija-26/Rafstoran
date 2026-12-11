@@ -1,18 +1,8 @@
 import 'package:domain/domain.dart';
 import 'package:flutter/material.dart';
+import 'package:texts/texts.dart';
 
 import '../status_colors.dart';
-
-extension ReservationStatusLabel on ReservationStatus {
-  String get label => switch (this) {
-    Pending() => 'Na čekanju',
-    Confirmed() => 'Potvrđena',
-    Cancelled() => 'Otkazana',
-    Arrived() => 'Gost stigao',
-    NoShow() => 'Gost nije došao',
-    UnknownStatus() => 'Nepoznat status',
-  };
-}
 
 class StatusBadge extends StatelessWidget {
   const StatusBadge({super.key, required this.status});

@@ -4,8 +4,8 @@ import 'package:domain/domain.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:use_cases/use_cases.dart' show LogIn;
+import 'package:texts/texts.dart';
 
-import '../text/failures.dart';
 import 'rafstoran_mark.dart';
 
 class LoginScreen extends StatelessWidget {

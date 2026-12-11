@@ -1,0 +1,18 @@
+name: texts
+description: Rafstoran texts in Serbian, plural forms and date formats, shared by the Flutter clients and the public web.
+publish_to: none
+version: 0.1.0
+
+environment:
+  sdk: ^3.13.0
+resolution: workspace
+
+dependencies:
+  domain:
+    path: ../domain
+  intl: 0.20.3
+  use_cases:
+    path: ../use_cases
+
+dev_dependencies:
+  test: 1.31.1

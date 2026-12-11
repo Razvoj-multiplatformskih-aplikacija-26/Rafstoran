@@ -14,6 +14,7 @@ workspace:
   - packages/use_cases
   - packages/blocs
   - packages/ui
+  - packages/texts
   - packages/design_tokens
   - packages/api_contract
   - packages/api_mapping

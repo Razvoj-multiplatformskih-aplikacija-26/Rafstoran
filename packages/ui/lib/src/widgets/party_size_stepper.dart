@@ -1,7 +1,6 @@
 import 'package:domain/domain.dart';
 import 'package:flutter/material.dart';
-
-import '../text/serbian.dart';
+import 'package:texts/texts.dart';
 
 class PartySizeStepper extends StatelessWidget {
   const PartySizeStepper({super.key, required this.value, required this.onChanged});
