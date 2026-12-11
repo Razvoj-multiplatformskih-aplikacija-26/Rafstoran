@@ -103,4 +103,23 @@ void main() {
     final confirmed = await confirm(id: created.id, by: waiter, recordedAt: recorded);
     expect(confirmed.valueOrNull?.status, Confirmed(confirmedBy: waiter.id, at: recorded));
   });
+
+  test('an empty password never reaches the server when deleting the account', () async {
+    final accounts = _CountingAccounts();
+    final deleteAccount = DeleteAccount(accounts: accounts);
+
+    expect(await deleteAccount(password: ''), AccountDeletion.wrongPassword);
+    expect(await deleteAccount(password: 'lozinka'), AccountDeletion.deleted);
+    expect(accounts.calls, 1);
+  });
+}
+
+final class _CountingAccounts implements AccountRepository {
+  int calls = 0;
+
+  @override
+  Future<AccountDeletion> deleteAccount({required String password}) async {
+    calls++;
+    return AccountDeletion.deleted;
+  }
 }

@@ -149,4 +149,35 @@ void main() {
     expect(menu.single.name, 'Domaća limunada');
     expect(menu.single.category, MenuCategory.drinks);
   });
+
+  test('deleting the account sends the password once and forgets the token only when the server agrees', () async {
+    final tokens = MemoryTokenStore();
+    await tokens.write('token');
+    final passwords = <String>[];
+    final server = MockClient((request) async {
+      final password = AccountDeletionDto.fromJson(jsonDecode(request.body) as Map<String, Object?>).password;
+      passwords.add(password);
+      if (password == 'tačna lozinka') return http.Response('', 204);
+      final wrong = const ProblemDto(status: 403, code: ErrorCodes.invalidCredentials, title: 'Wrong password');
+      return http.Response(jsonEncode(wrong.toJson()), 403, headers: {'content-type': 'application/problem+json'});
+    });
+    final accounts = HttpAccountRepository(
+      ApiClient(
+        baseUri: Uri.parse('http://localhost:8080'),
+        appVersion: 'test/1.0.0',
+        tokens: tokens,
+        httpClient: server,
+        keepsSessionInCookie: false,
+      ),
+    );
+
+    final wrong = await accounts.deleteAccount(password: 'pogrešna');
+    final tokenAfterWrong = await tokens.read();
+    final deleted = await accounts.deleteAccount(password: 'tačna lozinka');
+
+    expect([wrong, deleted], [AccountDeletion.wrongPassword, AccountDeletion.deleted]);
+    expect(tokenAfterWrong, 'token');
+    expect(await tokens.read(), isNull);
+    expect(passwords, ['pogrešna', 'tačna lozinka']);
+  });
 }
