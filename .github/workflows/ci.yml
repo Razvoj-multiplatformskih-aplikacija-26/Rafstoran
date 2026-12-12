@@ -142,7 +142,19 @@ jobs:
       - name: Build the backoffice for macOS
         if: runner.os == 'macOS'
         working-directory: apps/backoffice
-        run: flutter build macos
+        run: flutter build macos --release
+
+      - name: Package the backoffice as a DMG
+        if: runner.os == 'macOS'
+        working-directory: apps/backoffice
+        run: tool/make_dmg.sh
+
+      - name: Keep the DMG
+        if: runner.os == 'macOS'
+        uses: actions/upload-artifact@v7
+        with:
+          name: backoffice-macos-dmg
+          path: apps/backoffice/build/macos/rafstoran-backoffice-*.dmg
 
   android-integration:
     name: Integration test on an Android emulator
