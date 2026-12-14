@@ -4,6 +4,13 @@ on:
   push:
   pull_request:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 env:
   FLUTTER_VERSION: 3.47.6
 
@@ -65,6 +72,20 @@ jobs:
         working-directory: apps/server
         run: dart test
 
+      - name: Build the server image and save it as a file
+        run: |
+          version="${GITHUB_REF_NAME//\//-}"
+          docker build --file apps/server/Dockerfile --tag "rafstoran-server:$version" .
+          docker save "rafstoran-server:$version" | gzip > rafstoran-server.tar.gz
+          echo "Server image \`rafstoran-server:$version\`: load it with \`docker load -i rafstoran-server.tar.gz\`" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep the server image
+        uses: actions/upload-artifact@v7
+        with:
+          name: server-image
+          path: rafstoran-server.tar.gz
+          retention-days: 14
+
   apps:
     name: Apps on ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
@@ -100,15 +121,70 @@ jobs:
         if: runner.os == 'Linux'
         uses: gradle/actions/setup-gradle@v6
 
-      - name: Build the Android app
+      - name: Put the upload key where Gradle looks for it
+        if: runner.os == 'Linux'
+        working-directory: apps/mobile/android
+        env:
+          UPLOAD_KEYSTORE_BASE64: ${{ secrets.UPLOAD_KEYSTORE_BASE64 }}
+          UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.UPLOAD_KEYSTORE_PASSWORD }}
+          UPLOAD_KEY_ALIAS: ${{ secrets.UPLOAD_KEY_ALIAS }}
+          UPLOAD_KEY_PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
+        run: |
+          if [ -z "$UPLOAD_KEYSTORE_BASE64" ]; then
+            echo "::notice::No upload key in the repository secrets, so the app bundle is signed with the debug key."
+            exit 0
+          fi
+          echo "$UPLOAD_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/upload.jks"
+          {
+            echo "storeFile=$RUNNER_TEMP/upload.jks"
+            echo "storePassword=$UPLOAD_KEYSTORE_PASSWORD"
+            echo "keyAlias=$UPLOAD_KEY_ALIAS"
+            echo "keyPassword=$UPLOAD_KEY_PASSWORD"
+          } > key.properties
+
+      - name: Build the Android app bundle for release
         if: runner.os == 'Linux'
         working-directory: apps/mobile
-        run: flutter build apk --debug
+        env:
+          SERVER_URL: ${{ vars.SERVER_URL }}
+        run: |
+          if [ -n "$SERVER_URL" ]; then
+            define="SERVER_URL=$SERVER_URL"
+          else
+            echo "::notice::No SERVER_URL repository variable, so the release builds start on the built-in sample data."
+            define="FAKE_DATA=true"
+          fi
+          flutter build appbundle --release --dart-define="$define"
+          cp build/app/outputs/bundle/release/app-release.aab build/rafstoran-mobile.aab
+
+      - name: Show who signed the app bundle
+        if: runner.os == 'Linux'
+        working-directory: apps/mobile
+        run: |
+          signer=$(keytool -printcert -jarfile build/rafstoran-mobile.aab | grep -m1 'Owner:')
+          echo "$signer"
+          echo "App bundle signed by \`$signer\`" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep the Android app bundle
+        if: runner.os == 'Linux'
+        uses: actions/upload-artifact@v7
+        with:
+          name: mobile-android-aab
+          path: apps/mobile/build/rafstoran-mobile.aab
+          retention-days: 14
 
       - name: Build the backoffice for the web
         if: runner.os == 'Linux'
         working-directory: apps/backoffice
         run: flutter build web
+
+      - name: Keep the backoffice for the web
+        if: runner.os == 'Linux'
+        uses: actions/upload-artifact@v7
+        with:
+          name: backoffice-web
+          path: apps/backoffice/build/web
+          retention-days: 14
 
       - name: Build the backoffice for Windows
         if: runner.os == 'Windows'
@@ -138,6 +214,7 @@ jobs:
           path: |
             apps/backoffice/build/windows/rafstoran-backoffice.msix
             apps/backoffice/build/windows/rafstoran-test.cer
+          retention-days: 14
 
       - name: Build the backoffice for macOS
         if: runner.os == 'macOS'
@@ -155,6 +232,25 @@ jobs:
         with:
           name: backoffice-macos-dmg
           path: apps/backoffice/build/macos/rafstoran-backoffice-*.dmg
+          retention-days: 14
+
+      - name: Build the iOS app for release, without signing
+        if: runner.os == 'macOS'
+        working-directory: apps/mobile
+        env:
+          SERVER_URL: ${{ vars.SERVER_URL }}
+        run: |
+          if [ -n "$SERVER_URL" ]; then define="SERVER_URL=$SERVER_URL"; else define="FAKE_DATA=true"; fi
+          flutter build ios --release --no-codesign --dart-define="$define"
+          ditto -c -k --keepParent build/ios/iphoneos/Runner.app build/rafstoran-ios-unsigned.zip
+
+      - name: Keep the iOS app
+        if: runner.os == 'macOS'
+        uses: actions/upload-artifact@v7
+        with:
+          name: mobile-ios-unsigned
+          path: apps/mobile/build/rafstoran-ios-unsigned.zip
+          retention-days: 14
 
   android-integration:
     name: Integration test on an Android emulator
@@ -216,3 +312,40 @@ jobs:
 
       - name: Check that every page has its text, title and description
         run: apps/public_web/tool/check_pages.sh
+
+      - name: Keep the static pages
+        uses: actions/upload-artifact@v7
+        with:
+          name: public-web
+          path: |
+            apps/public_web/build/jaspr
+            !apps/public_web/build/jaspr/packages
+          retention-days: 14
+
+  release:
+    name: GitHub Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [shared-packages, server, apps, android-integration, public-web]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: builds
+
+      - name: Zip the web builds, keep the other builds as they are
+        working-directory: builds
+        run: |
+          for name in backoffice-web public-web; do
+            (cd "$name" && zip -qr "../$name.zip" .) && rm -r "$name"
+          done
+          find . -type f
+
+      - name: Publish the release with every build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          prerelease=""
+          if [[ "$GITHUB_REF_NAME" == *-* ]]; then prerelease="--prerelease"; fi
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --generate-notes $prerelease $(find builds -type f)
