@@ -122,3 +122,28 @@ Lozinka za sve naloge je vrednost `DEMO_PASSWORD` iz `.env`. Konzola se prijavlj
 | `guest1`, `guest2` | gost | mobilna |
 | `waiter1` | konobar | backoffice |
 | `manager1` | menadžer | backoffice |
+
+### Provera brisanja naloga
+
+Nalog `guest2` služi za proveru brisanja. Prijava preko `curl`-a daje token (Linux, macOS ili Git Bash na Windows-u):
+
+```sh
+password=$(sed -n 's/^DEMO_PASSWORD=//p' .env)
+token=$(curl -s localhost:8080/api/v1/sessions -H 'Content-Type: application/json' \
+  -d "{\"username\":\"guest2\",\"password\":\"$password\"}" | sed -n 's/.*"token":"\([^"]*\)".*/\1/p')
+curl -s localhost:8080/api/v1/sessions/current -H "Authorization: Bearer $token"
+```
+
+Odgovor je nalog Ane Petrović. Zatim u mobilnoj aplikaciji: prijava kao `guest2`, pa Nalog → Obriši nalog, uz lozinku. Posle brisanja isti zahtev sa tokenom vraća 401 (`session-expired`), a nova prijava 401 (`invalid-credentials`). Nalog se vraća bazom od nule: `docker compose down -v`, pa `docker compose up -d`.
+
+## Isporuka
+
+CI (`.github/workflows/ci.yml`) pri svakom push-u pokreće testove i pravi build za objavu svake platforme. Buildovi su artefakti run-a, a push taga `v*` pravi GitHub Release sa svim buildovima. Verzija dolazi iz taga (`v1.2.0` daje 1.2.0), a broj build-a (Android `versionCode`) je redni broj run-a.
+
+AAB potpisuje CI upload ključem iz GitHub Secrets (`UPLOAD_KEYSTORE_BASE64`, `UPLOAD_KEYSTORE_PASSWORD`, `UPLOAD_KEY_ALIAS`, `UPLOAD_KEY_PASSWORD`). Otisak SHA-256 sertifikata:
+
+```text
+32:B2:86:5F:4A:50:2B:58:9F:28:F0:12:59:BE:3A:7D:F4:AF:65:18:CD:7F:1E:69:46:AD:C5:26:CC:EA:A6:93
+```
+
+Provera preuzetog AAB-a: `keytool -printcert -jarfile rafstoran-mobile.aab`, red `SHA256`.
