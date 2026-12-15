@@ -4,6 +4,7 @@ import 'dart:math';
 
 const defaultApk = 'build/app/outputs/flutter-apk/app-profile.apk';
 const startupInfo = 'build/start_up_info.json';
+const rawResults = 'build/startup_runs.csv';
 const warmUpRuns = 3;
 const studentT95 = {9: 2.262, 14: 2.145, 19: 2.093, 24: 2.064, 29: 2.045};
 
@@ -29,6 +30,12 @@ Future<void> main(List<String> args) async {
     );
     exit(1);
   }
+  final raw = File(rawResults);
+  if (!raw.existsSync()) {
+    raw.writeAsStringSync('time,commit,device,apk,run,first_frame_built_ms,first_frame_rasterized_ms\n');
+  }
+  final commit = await currentCommit();
+  final name = await deviceName(device);
   final built = {for (final apk in apks) apk: <double>[]};
   final rasterized = {for (final apk in apks) apk: <double>[]};
   for (var run = 1 - warmUpRuns; run <= runs; run++) {
@@ -36,12 +43,18 @@ Future<void> main(List<String> args) async {
       final (frameBuilt, frameRasterized) = await coldStart(apk, device, install: apks.length > 1);
       final label = run < 1 ? 'warm-up' : 'run $run';
       stdout.writeln('$label $apk: built ${ms(frameBuilt)} ms, rasterized ${ms(frameRasterized)} ms');
+      raw.writeAsStringSync(
+        '${DateTime.now().toUtc().toIso8601String()},$commit,$name,$apk,$run,${ms(frameBuilt)},${ms(frameRasterized)}\n',
+        mode: FileMode.append,
+      );
       if (run < 1) continue;
       built[apk]!.add(frameBuilt);
       rasterized[apk]!.add(frameRasterized);
     }
   }
-  stdout.writeln('cold starts per app: $runs, time from engine start, in ms');
+  stdout
+    ..writeln('every run is added to $rawResults; runs 0 and below are warm-ups')
+    ..writeln('cold starts per app: $runs, time from engine start, in ms');
   for (final apk in apks) {
     stdout
       ..writeln(apk)
@@ -60,9 +73,20 @@ Future<(double, double)> coldStart(String apk, String device, {required bool ins
   return (millis('timeToFirstFrameMicros'), millis('timeToFirstFrameRasterizedMicros'));
 }
 
-Future<void> run(String executable, List<String> arguments) async {
+Future<String> deviceName(String device) async {
+  Future<String> property(String key) async => (await run('adb', ['-s', device, 'shell', 'getprop', key])).trim();
+  return '$device ${await property('ro.product.model')} API ${await property('ro.build.version.sdk')}';
+}
+
+Future<String> currentCommit() async {
+  final head = (await run('git', ['rev-parse', '--short', 'HEAD'])).trim();
+  final changes = (await run('git', ['status', '--porcelain'])).trim();
+  return changes.isEmpty ? head : '$head+changes';
+}
+
+Future<String> run(String executable, List<String> arguments) async {
   final result = await Process.run(executable, arguments);
-  if (result.exitCode == 0) return;
+  if (result.exitCode == 0) return '${result.stdout}';
   stderr.writeln(result.stdout);
   throw ProcessException(executable, arguments, '${result.stderr}', result.exitCode);
 }
