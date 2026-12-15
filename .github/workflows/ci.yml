@@ -106,6 +106,24 @@ jobs:
           channel: stable
           cache: true
 
+      - name: Take the version from the tag and the build number from the run
+        shell: bash
+        run: |
+          name=$(sed -n 's/^version: *\([0-9][0-9.]*\).*/\1/p' apps/mobile/pubspec.yaml)
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            name="${GITHUB_REF_NAME#v}"
+            name="${name%%-*}"
+          fi
+          if [[ ! "$name" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::A release tag looks like v1.2.0, got $GITHUB_REF_NAME"
+            exit 1
+          fi
+          for app in apps/mobile apps/backoffice; do
+            sed -i.orig -E "s/^version: .*/version: $name+$GITHUB_RUN_NUMBER/" "$app/pubspec.yaml"
+            rm "$app/pubspec.yaml.orig"
+          done
+          echo "Version $name, build number $GITHUB_RUN_NUMBER" >> "$GITHUB_STEP_SUMMARY"
+
       - name: Resolve the workspace
         run: flutter pub get
 
