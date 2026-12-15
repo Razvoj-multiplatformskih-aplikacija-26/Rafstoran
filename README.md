@@ -92,7 +92,7 @@ Testovi servera traže pokrenutu bazu i rade nad posebnom bazom `rafstoran_test`
 
 ### Aplikacije
 
-Aplikacije rade nad serverom. Android emulator ga nalazi na `10.0.2.2:8080`, a telefon na mreži uz `flutter run --dart-define=SERVER_URL=http://<IP računara>:8080`. Pregledač sme da zove server samo sa adrese iz `CORS_ORIGINS` u `.env`; `.env.example` dozvoljava backoffice (`http://localhost:8081`) i konzolu (`http://localhost:8083`).
+Aplikacije rade nad serverom. Android emulator ga nalazi na `10.0.2.2:8080`, a telefon na mreži uz `flutter run --dart-define=SERVER_URL=http://<IP računara>:8080`. Pregledač sme da zove server samo sa adrese iz `CORS_ORIGINS` u `.env`; `.env.example` dozvoljava backoffice (`http://localhost:8081`), konzolu (`http://localhost:8083`) i javni veb (`http://localhost:8084`).
 
 Svaka aplikacija u svom terminalu, iz korena repozitorijuma:
 
@@ -112,6 +112,19 @@ flutter run -d macos    # ili -d windows, ili -d chrome --web-port 8083
 ```
 
 Konzola prikazuje zahtev, odgovor servera i poruku koju bi prikazala aplikacija. Pozivi koji traže nalog idu posle koraka Prijava. Na desktopu konzola ima i dugmad za Adminer, bazu od nule i novu sliku servera.
+
+### Javni veb
+
+Stranice nastaju pri build-u, sa podacima sa servera (`SERVER_URL`, podrazumevano `http://localhost:8080`); bez servera build ide sa `--dart-define=FAKE_DATA=true`.
+
+```sh
+dart pub global activate jaspr_cli 0.23.5    # jednom
+cd apps/public_web
+jaspr build
+cd build/jaspr && python3 -m http.server 8084    # Windows: python -m http.server 8084
+```
+
+Stranice su na http://localhost:8084. Ostrvo na `/termini` zove server iz pregledača. Za razvoj: `jaspr serve`.
 
 ### Demo nalozi
 
@@ -135,6 +148,18 @@ curl -s localhost:8080/api/v1/sessions/current -H "Authorization: Bearer $token"
 ```
 
 Odgovor je nalog Ane Petrović. Zatim u mobilnoj aplikaciji: prijava kao `guest2`, pa Nalog → Obriši nalog, uz lozinku. Posle brisanja isti zahtev sa tokenom vraća 401 (`session-expired`), a nova prijava 401 (`invalid-credentials`). Nalog se vraća bazom od nule: `docker compose down -v`, pa `docker compose up -d`.
+
+### Merenje pokretanja
+
+Meri se hladno pokretanje mobilne aplikacije do prvog Flutter frejma, na profile build-u. `adb` mora biti na PATH-u.
+
+```sh
+cd apps/mobile
+flutter build apk --profile --dart-define=FAKE_DATA=true
+dart run tool/measure_startup.dart --runs 15 --device emulator-5554
+```
+
+Skripta odbacuje 3 zagrevanja i za prvi frejm ispisuje srednju vrednost, medijanu i interval poverenja od 95 %. Svako pokretanje dodaje u `build/startup_runs.csv`, sa commit-om i uređajem. Za poređenje dve varijante: `dart run tool/measure_startup.dart pre.apk posle.apk` (pokretanja idu naizmenično).
 
 ## Isporuka
 
