@@ -32,7 +32,16 @@ class PrivacyPage extends StatelessComponent {
         li([.text('Ako dodate prečicu rezervacije na početni ekran, prečica prikazuje datum i vreme rezervacije.')]),
       ]),
       h2([.text('Koliko dugo')]),
-      p([.text('Nalog čuvamo dok ga ne obrišete. Prošle rezervacije posle brisanja naloga ostaju bez vašeg imena.')]),
+      ul([
+        li([.text('Nalog čuvamo dok ga ne obrišete.')]),
+        li([
+          .text(
+            'Brisanje naloga uklanja ime, korisničko ime, heš lozinke i napomene iz vaših rezervacija, a buduće '
+            'rezervacije otkazuje. Prošle rezervacije ostaju bez vašeg imena i napomena, jer su deo rasporeda stolova.',
+          ),
+        ]),
+        li([.text('Ime i broj telefona iz rezervacije preko telefona čuvamo dok ne zatražite njihovo brisanje.')]),
+      ]),
       h2([.text('Brisanje')]),
       p([
         a(href: '/brisanje-naloga', [.text('Kako da obrišete nalog')]),
