@@ -6,7 +6,38 @@ const defaultApk = 'build/app/outputs/flutter-apk/app-profile.apk';
 const startupInfo = 'build/start_up_info.json';
 const rawResults = 'build/startup_runs.csv';
 const warmUpRuns = 3;
-const studentT95 = {9: 2.262, 14: 2.145, 19: 2.093, 24: 2.064, 29: 2.045};
+const studentT95 = [
+  12.706,
+  4.303,
+  3.182,
+  2.776,
+  2.571,
+  2.447,
+  2.365,
+  2.306,
+  2.262,
+  2.228,
+  2.201,
+  2.179,
+  2.160,
+  2.145,
+  2.131,
+  2.120,
+  2.110,
+  2.101,
+  2.093,
+  2.086,
+  2.080,
+  2.074,
+  2.069,
+  2.064,
+  2.060,
+  2.056,
+  2.052,
+  2.048,
+  2.045,
+  2.042,
+];
 
 Future<void> main(List<String> args) async {
   var runs = 15;
@@ -97,7 +128,7 @@ String summary(List<double> times) {
   final sorted = [...times]..sort();
   final median = n.isOdd ? sorted[n ~/ 2] : (sorted[n ~/ 2 - 1] + sorted[n ~/ 2]) / 2;
   final sd = sqrt(times.map((t) => pow(t - mean, 2)).reduce((a, b) => a + b) / (n - 1));
-  final margin = (studentT95[n - 1] ?? 1.96) * sd / sqrt(n);
+  final margin = (n - 1 <= studentT95.length ? studentT95[n - 2] : 1.96) * sd / sqrt(n);
   return 'mean ${ms(mean)}, median ${ms(median)}, sd ${ms(sd)}, '
       '95% interval ${ms(mean - margin)} – ${ms(mean + margin)}';
 }
