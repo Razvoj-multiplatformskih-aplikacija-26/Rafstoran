@@ -3,6 +3,8 @@ import 'package:jaspr/dom.dart';
 import 'package:jaspr/jaspr.dart';
 import 'package:texts/texts.dart';
 
+import 'dish_page.dart';
+
 class MenuPage extends StatelessComponent {
   const MenuPage({required this.menu, super.key});
 
@@ -22,7 +24,9 @@ class MenuPage extends StatelessComponent {
           for (final dish in dishes)
             li([
               div([
-                h3([.text(dish.name)]),
+                h3([
+                  a(href: dishPath(dish), [.text(dish.name)]),
+                ]),
                 p([.text(dish.description)]),
               ]),
               span(classes: 'price', [.text(priceLabel(dish.priceInDinars))]),

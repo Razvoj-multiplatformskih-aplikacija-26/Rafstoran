@@ -5,8 +5,10 @@ import 'package:jaspr_router/jaspr_router.dart';
 import 'components/site_header.dart';
 import 'data/restaurant.dart';
 import 'pages/account_deletion_page.dart';
+import 'pages/dish_page.dart';
 import 'pages/home_page.dart';
 import 'pages/menu_page.dart';
+import 'pages/not_found_page.dart';
 import 'pages/privacy_page.dart';
 import 'pages/slots_page.dart';
 
@@ -31,6 +33,12 @@ class App extends StatelessComponent {
             title: 'Jelovnik · Rafstoran',
             builder: (context, state) => MenuPage(menu: restaurant.menu),
           ),
+          for (final dish in restaurant.menu)
+            Route(
+              path: dishPath(dish),
+              title: '${dish.name} · Jelovnik · Rafstoran',
+              builder: (context, state) => DishPage(dish: dish),
+            ),
           Route(
             path: '/termini',
             title: 'Slobodni termini · Rafstoran',
@@ -46,7 +54,13 @@ class App extends StatelessComponent {
             title: 'Brisanje naloga · Rafstoran',
             builder: (context, state) => const AccountDeletionPage(),
           ),
+          Route(
+            path: '/404.html',
+            title: 'Stranica nije pronađena · Rafstoran',
+            builder: (context, state) => const NotFoundPage(),
+          ),
         ],
+        errorBuilder: (context, state) => const NotFoundPage(),
       ),
     ]),
     footer(classes: 'site-footer', [
