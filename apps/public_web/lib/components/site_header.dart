@@ -48,6 +48,7 @@ class SiteHeader extends StatelessComponent {
       css('.brand').styles(fontSize: 1.4.rem, raw: {'font-family': 'var(--font-headline)', 'text-decoration': 'none'}),
       css('nav').styles(display: .flex, gap: Gap.all(const Unit.variable('--space-sm'))),
       css('[aria-current=page]').styles(fontWeight: .w600),
+      css(':focus-visible').styles(raw: {'outline-color': 'var(--color-on-primary)'}),
     ]),
   ];
 }

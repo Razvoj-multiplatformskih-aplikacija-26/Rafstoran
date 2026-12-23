@@ -18,7 +18,7 @@ Future<void> main() async {
     Document(
       lang: 'sr-Latn',
       title: 'Rafstoran',
-      meta: {'theme-color': cssColor(0xFF14233B)},
+      meta: {'theme-color': cssColor(0xFF14233B), 'color-scheme': 'light dark'},
       head: [
         link(rel: 'icon', href: '/favicon.svg', type: 'image/svg+xml'),
         link(rel: 'stylesheet', href: '/fonts/fonts.css'),

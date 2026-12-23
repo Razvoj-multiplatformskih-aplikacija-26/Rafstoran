@@ -44,6 +44,7 @@ final brandStyles = [
   ),
   css('h1, h2, h3').styles(fontWeight: .w600, raw: {'font-family': 'var(--font-headline)', 'line-height': '1.15'}),
   css('a').styles(color: const Color.variable('--color-primary')),
+  css(':focus-visible').styles(raw: {'outline': '3px solid var(--color-on-surface)', 'outline-offset': '2px'}),
   css('main').styles(
     maxWidth: 46.rem,
     padding: .symmetric(horizontal: const Unit.variable('--space-lg')),
