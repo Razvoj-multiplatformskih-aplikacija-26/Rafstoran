@@ -121,10 +121,12 @@ Stranice nastaju pri build-u, sa podacima sa servera (`SERVER_URL`, podrazumevan
 dart pub global activate jaspr_cli 0.23.5    # jednom
 cd apps/public_web
 jaspr build
-cd build/jaspr && python3 -m http.server 8084    # Windows: python -m http.server 8084
+dart run tool/serve.dart
 ```
 
 Stranice su na http://localhost:8084. Ostrvo na `/termini` zove server iz pregledača. Za razvoj: `jaspr serve`.
+
+Adresa koja ne postoji, i adresa jela koje ne postoji, daje stranicu „nije pronađeno“ sa statusom 404. Isto rade Firebase Hosting i GitHub Pages; `python3 -m http.server` umesto nje šalje svoju stranicu.
 
 ### Demo nalozi
 
@@ -147,7 +149,7 @@ token=$(curl -s localhost:8080/api/v1/sessions -H 'Content-Type: application/jso
 curl -s localhost:8080/api/v1/sessions/current -H "Authorization: Bearer $token"
 ```
 
-Odgovor je nalog Ane Petrović. Zatim u mobilnoj aplikaciji: prijava kao `guest2`, pa Nalog → Obriši nalog, uz lozinku. Posle brisanja isti zahtev sa tokenom vraća 401 (`session-expired`), a nova prijava 401 (`invalid-credentials`). Nalog se vraća bazom od nule: `docker compose down -v`, pa `docker compose up -d`.
+Odgovor je nalog Ane Petrović. Zatim u mobilnoj aplikaciji: prijava kao `guest2`, pa Nalog → Obriši nalog, uz lozinku. Posle brisanja isti zahtev sa tokenom vraća 401 (`session-expired`), a nova prijava 401 (`invalid-credentials`). Nalog se vraća bazom od nule: `docker compose down -v && docker compose up -d`.
 
 ### Merenje pokretanja
 
@@ -160,6 +162,29 @@ dart run tool/measure_startup.dart --runs 15 --device emulator-5554
 ```
 
 Skripta odbacuje 3 zagrevanja i za prvi frejm ispisuje srednju vrednost, medijanu i interval poverenja od 95 %. Svako pokretanje dodaje u `build/startup_runs.csv`, sa commit-om i uređajem. Za poređenje dve varijante: `dart run tool/measure_startup.dart pre.apk posle.apk` (pokretanja idu naizmenično).
+
+## Testovi
+
+### Tri pravila i testovi koji ih čuvaju
+
+Za svako pravilo postoji test koji pada kada se pravilo pokvari.
+
+| Pravilo | Gde je u kodu | Test |
+| --- | --- | --- |
+| Gost otkazuje najkasnije 2 h pre početka termina | `cancelReservation` u `packages/domain/lib/src/reservation/transitions.dart` | `packages/domain/test/transitions_test.dart`, „R4 · cancelReservation refuses the guest one minute after the deadline“ |
+| Gost otkazuje samo svoju rezervaciju | `AccessPolicy.canCancel` u `packages/domain/lib/src/reservation/access_policy.dart` | `packages/domain/test/access_policy_test.dart`, „a waiter cancels until two hours before the start, the manager until the start, a guest only their own“ |
+| Jedan sto u terminu, jedna rezervacija | ograničenje `reservations_no_double_booking` u `apps/server/migrations/20261029100000_restaurant.sql` | `apps/server/test/server_test.dart`, „two guests at the same moment for the last table: the database lets exactly one in“ |
+
+Testovi domena: u `packages/domain` pokrenuti `dart test`. Test servera traži bazu, kao u odeljku Baza i server.
+
+### Integracioni test
+
+Glavni tok gosta (rezervacija stola za sutra, pa otkazivanje) prolazi kroz ekrane mobilne aplikacije na emulatoru, simulatoru ili telefonu, nad ugrađenim podacima, bez servera:
+
+```sh
+cd apps/mobile
+flutter test integration_test/guest_flow_test.dart -d emulator-5554    # ime uređaja daje flutter devices
+```
 
 ## Isporuka
 
